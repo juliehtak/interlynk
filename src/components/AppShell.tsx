@@ -5,7 +5,7 @@ import { network } from "../lib/config";
 import { shortAddress, money } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { SystemNotices } from "./notices";
-import { Loading, Logo, Tabs, cx } from "./ui";
+import { Loading, Logo, cx } from "./ui";
 
 const NAV = [
   { to: "/app", label: "Overview", icon: LayoutDashboard, end: true },
@@ -19,7 +19,7 @@ const NAV = [
 ];
 
 export function AppShell() {
-  const { address, balance, role, setRole, disconnect, switchAccount, wrongNetwork, restoring } = useWallet();
+  const { address, balance, disconnect, switchAccount, wrongNetwork, restoring } = useWallet();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -60,7 +60,6 @@ export function AppShell() {
             <button type="button" className="-ml-2 rounded-md p-2 text-muted hover:text-text lg:hidden" aria-expanded={open} aria-label="Menu" onClick={() => setOpen(!open)}>
               {open ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
-            <Tabs label="Current role" value={role} onChange={setRole} options={[{ value: "client", label: "Client" }, { value: "freelancer", label: "Freelancer" }]} />
             <div className="ml-auto flex items-center gap-x-4 text-sm">
               <span className="hidden items-center gap-2 text-muted md:flex">
                 <span className={cx("size-2 rounded-full", wrongNetwork ? "bg-warn" : "bg-accent")} aria-hidden />

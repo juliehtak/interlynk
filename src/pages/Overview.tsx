@@ -1,6 +1,6 @@
 import { FilePlus2, Files } from "lucide-react";
 import { Link } from "react-router-dom";
-import { AgreementStatus, MilestoneState } from "../../sdk";
+import { MilestoneState } from "../../sdk";
 import { AgreementList } from "../components/AgreementList";
 import { EmptyState, Loading, Notice, PageHeader, buttonClass } from "../components/ui";
 import { Withdraw } from "../components/Withdraw";
@@ -11,25 +11,27 @@ import { money } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 
 export function OverviewPage() {
-  const { address, role } = useWallet();
+  const { address } = useWallet();
   const { data, error, loading } = useAgreements();
-  const isClient = role === "client";
-  const mine = data?.agreements.filter((a) => partyOf(a, address) === (isClient ? "payer" : "recipient")) ?? [];
-  const sum = (pick: (a: (typeof mine)[number]) => bigint) => mine.reduce((total, a) => total + pick(a), 0n);
+  // One wallet can pay in some agreements and earn in others, so show both sides.
+  const mine = data?.agreements.filter((a) => partyOf(a, address)) ?? [];
+  const paying = mine.filter((a) => partyOf(a, address) === "payer");
+  const earning = mine.filter((a) => partyOf(a, address) === "recipient");
+  const sum = (list: typeof mine, pick: (a: (typeof mine)[number]) => bigint) => list.reduce((total, a) => total + pick(a), 0n);
   const todo = data ? mine.filter((a) => nextStep(a, partyOf(a, address), data.now)) : [];
   const disputes = mine.flatMap((a) => a.milestones).filter((m) => m.state === MilestoneState.Disputed).length;
 
   const metrics = [
-    [isClient ? "Locked in escrow" : "Secured for you", `${money(sum((a) => a.lockedAmount))}`],
-    [isClient ? "Paid to freelancers" : "Earned", `${money(sum((a) => a.paidAmount))}`],
-    ["Active agreements", String(mine.filter((a) => a.status === AgreementStatus.Active).length)],
+    ["Locked in escrow", money(sum(mine, (a) => a.lockedAmount))],
+    ["Paid to freelancers", money(sum(paying, (a) => a.paidAmount))],
+    ["Earned", money(sum(earning, (a) => a.paidAmount))],
     ["Open disputes", String(disputes)],
   ];
 
   return (
     <>
       <PageHeader title="Overview" action={<Link to="/app/create" className={buttonClass()}><FilePlus2 className="size-4" aria-hidden /> Create agreement</Link>}>
-        {isClient ? "Agreements where this wallet pays." : "Agreements where this wallet gets paid."} Every figure is read from the contract.
+        Agreements where this wallet pays or gets paid. Every figure is read from the contract.
       </PageHeader>
       {error && <div className="mb-6"><Notice tone="bad" title="Could not load the latest blockchain data">{error}</Notice></div>}
       {loading && <Loading label="Reading agreements from the blockchain" />}
@@ -58,11 +60,9 @@ export function OverviewPage() {
         </EmptyState>
       )}
       {(!deployment || (data && mine.length === 0)) && (
-        <EmptyState icon={Files} title={isClient ? "No agreements to pay yet" : "No agreements to deliver yet"}
+        <EmptyState icon={Files} title="No agreements yet"
           action={<Link to="/app/create" className={buttonClass("secondary")}>Create agreement</Link>}>
-          {isClient
-            ? "Create an agreement with the freelancer’s wallet address. You fund it after they accept."
-            : "When a client names this wallet as the recipient, the agreement appears here. You can also propose one yourself."}
+          Create an agreement with the other party’s wallet address. If someone names this wallet in an agreement, it appears here too.
         </EmptyState>
       )}
     </>
