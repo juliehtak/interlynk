@@ -65,7 +65,7 @@ To rule on a local dispute, use **Disputes** as the deployer. That is the test a
 
 The script refuses every chain except Arbitrum Sepolia, Chiado and the local one. `npm run deploy:chiado` still works, but uses the test arbitrator; run the app there with `VITE_CHAIN_ID=10200`.
 
-**Hosting:** upload `dist/` to any static host. Paths are relative and routing uses the URL hash, so no server rules are needed.
+**Hosting:** `.github/workflows/publish.yml` tests, builds and publishes the app to GitHub Pages on every push to `main`. It never deploys a contract. You can also upload `dist/` to any static host. Paths are relative and routing uses the URL hash, so no server rules are needed.
 
 ## Escrow rules
 

@@ -9,7 +9,7 @@ const kleros = require("./kleros.cjs");
 
 const ARBITRUM_SEPOLIA = 421614;
 const FAUCETS = {
-  [ARBITRUM_SEPOLIA]: "https://faucet.quicknode.com/arbitrum/sepolia",
+  [ARBITRUM_SEPOLIA]: "https://faucets.chain.link/arbitrum-sepolia",
   10200: "https://faucet.gnosischain.com/?chain=chiado",
 };
 const ALLOWED = [ARBITRUM_SEPOLIA, 10200, 31337];

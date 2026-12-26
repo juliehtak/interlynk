@@ -70,7 +70,7 @@ export function PublicFooter() {
           <h2 className="font-semibold">Documentation</h2>
           <p><Link className={link} to="/developers">SDK and contract guide</Link></p>
           <p><a className={link} href="https://docs.arbitrum.io/" target="_blank" rel="noreferrer">Arbitrum docs</a></p>
-          <p><a className={link} href="https://faucet.quicknode.com/arbitrum/sepolia" target="_blank" rel="noreferrer">Arbitrum Sepolia faucet</a></p>
+          <p><a className={link} href="https://faucets.chain.link/arbitrum-sepolia" target="_blank" rel="noreferrer">Arbitrum Sepolia faucet</a></p>
         </div>
         <div className="space-y-2.5">
           <h2 className="font-semibold">Network</h2>
