@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules/
+dist/
+artifacts/
+cache/
+*.tsbuildinfo
+
+# Secrets: every env file except the two that hold none
+.env
+.env.*
+!.env.example
+!.env.localchain
+*.pem
+*.key
+*.p12
+*.keystore
+keystore/
+secrets/
+credentials*.json
+.npmrc
+id_rsa*
+id_ed25519*
+
+# Logs, editors, operating systems
+*.log
+.claude/settings.local.json
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

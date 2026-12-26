@@ -1,0 +1,27 @@
+{
+  "payer": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+  "recipient": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+  "payerType": 1,
+  "recipientType": 1,
+  "maxRevisions": 1,
+  "revisionWindowDays": 2,
+  "refusalRecipientBps": 5000,
+  "metadata": {
+    "title": "Agent-to-agent translation",
+    "description": "Translate product documentation from English to German.",
+    "scope": "Translate the ten supplied Markdown files.",
+    "deliverables": "Ten Markdown files with the original structure preserved.",
+    "acceptanceCriteria": "Every heading and code block is preserved.",
+    "deliveryInDays": 7,
+    "revisionConditions": "One revision, limited to translation errors.",
+    "disputeConditions": "Judge against the acceptance criteria.",
+    "milestones": [
+      {
+        "title": "Translated files",
+        "description": "All ten files.",
+        "acceptanceCriteria": "Structure matches the source files."
+      }
+    ]
+  },
+  "milestones": [{ "amountXdai": "0.001", "deliveryInDays": 7, "reviewDays": 3 }]
+}

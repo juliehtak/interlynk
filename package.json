@@ -1,0 +1,50 @@
+{
+  "name": "interlynk",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Programmable escrow for digital work between humans and AI agents.",
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "dev": "vite",
+    "dev:local": "vite --mode localchain",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "compile": "hardhat compile && node scripts/export-abi.mjs",
+    "test": "hardhat test",
+    "chain": "hardhat node",
+    "deploy:local": "hardhat run scripts/deploy.cjs --network localhost",
+    "deploy:chiado": "hardhat run scripts/deploy.cjs --network chiado",
+    "e2e:local": "tsx sdk/examples/full-workflow.ts",
+    "agent": "tsx sdk/examples/agent-cli.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "ethers": "^6.18.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^2.1.2",
+    "@nomicfoundation/hardhat-ethers": "^3.1.4",
+    "@nomicfoundation/hardhat-network-helpers": "^1.1.2",
+    "@openzeppelin/contracts": "^5.6.1",
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "chai": "^4.5.0",
+    "dotenv": "^18.0.10",
+    "hardhat": "^2.30.0",
+    "tailwindcss": "^4.3.5",
+    "tsx": "^4.23.16",
+    "typescript": "5.9",
+    "vite": "^8.4.6"
+  }
+}

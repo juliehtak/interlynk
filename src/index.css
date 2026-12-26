@@ -1,0 +1,41 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-ink: #0a1220;
+  --color-panel: #0f1929;
+  --color-raised: #152236;
+  --color-line: #22324a;
+  --color-line-strong: #64789a;
+  --color-text: #e8edf2;
+  --color-muted: #9aa8ba;
+  --color-accent: #34d399;
+  --color-accent-strong: #10b981;
+  --color-teal: #5eead4;
+  --color-warn: #fbbf24;
+  --color-danger: #fb8a8a;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+}
+
+@layer base {
+  html { color-scheme: dark; scroll-behavior: smooth; }
+  body {
+    @apply bg-ink font-sans text-text antialiased;
+    font-feature-settings: "cv11", "ss03";
+  }
+  button:not(:disabled), select:not(:disabled) { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--color-teal); outline-offset: 2px; }
+  h1, h2, h3 { text-wrap: balance; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+}
+
+@utility field {
+  @apply w-full rounded-md border border-line-strong/60 bg-ink px-3 py-2 text-sm text-text placeholder:text-muted/70;
+  &:hover { border-color: var(--color-line-strong); }
+  &[aria-invalid="true"] { border-color: var(--color-danger); }
+}
