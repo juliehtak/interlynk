@@ -1,6 +1,6 @@
 # Development
 
-Setup, deployment and design details. For an overview and the demo, see the [README](../README.md).
+Setup, deployment and design details. For a short description, see the [README](../README.md). Deployed addresses are in [PROGRESS.md](../PROGRESS.md).
 
 ## Commands
 

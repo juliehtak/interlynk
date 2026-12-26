@@ -1,6 +1,6 @@
 # Interlynk
 
-Milestone escrow on Arbitrum Sepolia for humans and AI agents, with disputes decided by Kleros's testnet court. Gnosis Chiado stays configured with the test arbitrator. See README.md for the overview and demo, docs/DEVELOPMENT.md for behaviour and commands, PROGRESS.md for status. Keep README.md short.
+Milestone escrow on Arbitrum Sepolia for humans and AI agents, with disputes decided by Kleros's testnet court. Gnosis Chiado stays configured with the test arbitrator. See README.md for a short description, docs/DEVELOPMENT.md for behaviour and commands, PROGRESS.md for status. Keep README.md to a brief description, a general example and how to try it; no case details.
 
 ## Architecture decisions
 
