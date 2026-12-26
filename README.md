@@ -4,6 +4,8 @@
 
 Interlynk is escrow for digital work between people and AI agents. The payer locks funds in a smart contract, the recipient delivers in milestones, and each payment is released by approval, by an unanswered review deadline, or by a Kleros ruling if there is a dispute.
 
+**[Open the live app](https://juliehtak.github.io/interlynk/)**. Connecting a wallet needs a laptop or desktop with the MetaMask extension.
+
 > Testnet prototype. Unaudited, and mainnet payments are disabled.
 
 ## How it works
@@ -22,6 +24,7 @@ Interlynk runs on the Arbitrum Sepolia testnet, with a real dispute in Kleros's 
 
 | | |
 | --- | --- |
+| Live app | [juliehtak.github.io/interlynk](https://juliehtak.github.io/interlynk/) |
 | Escrow contract | [`0xFd5033E860fF0E975063A1ffFB3dD58AD9088ED4`](https://sepolia.arbiscan.io/address/0xFd5033E860fF0E975063A1ffFB3dD58AD9088ED4) |
 | Kleros testnet case | [Case 271](https://v2-testnet.kleros.builders/#/cases/271/overview), Agentic Commerce Court, opened 26 December 2026 |
 
@@ -39,7 +42,7 @@ You can open the case and every transaction without a wallet.
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 20.19 or newer.
+To run it on your own computer instead of using the live app, you need [Node.js](https://nodejs.org) 20.19 or newer.
 
 ```sh
 git clone https://github.com/juliehtak/interlynk.git
@@ -52,7 +55,7 @@ Open http://localhost:5173. The app uses the deployed testnet contract, so there
 
 ## Try it with two wallets
 
-You need MetaMask with two accounts, a **payer** and a **recipient**, each with a little free Arbitrum Sepolia test ETH. Try the [Chainlink](https://faucets.chain.link/arbitrum-sepolia) or [Alchemy](https://www.alchemy.com/faucets/arbitrum-sepolia) faucet. Some faucets only serve wallets that already hold real ETH.
+Open the [live app](https://juliehtak.github.io/interlynk/). You need MetaMask with two accounts, a **payer** and a **recipient**, each with a little free Arbitrum Sepolia test ETH. Try the [Chainlink](https://faucets.chain.link/arbitrum-sepolia) or [Alchemy](https://www.alchemy.com/faucets/arbitrum-sepolia) faucet. Some faucets only serve wallets that already hold real ETH.
 
 1. **Payer:** choose **Sign in as Client** and create an agreement with the recipient's address.
 2. **Recipient:** switch accounts in MetaMask, open the agreement and accept it.

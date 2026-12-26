@@ -9,6 +9,7 @@ Last updated: 26 December 2026
 | Escrow | `0xFd5033E860fF0E975063A1ffFB3dD58AD9088ED4` |
 | Transaction | `0x9c0d3b7c873db083663b87fa63b25840007d7d48ab07b46dd40ca61ca36a2055` |
 | Kleros question template | 221 |
+| Live app | https://juliehtak.github.io/interlynk/, published from `main` by GitHub Actions |
 | First dispute | Kleros testnet case 271, opened 26 December 2026 |
 
 ## Completed
@@ -40,12 +41,15 @@ Last updated: 26 December 2026
 - macOS (Apple Silicon, Node 24.24.0): compile, tests, build, `npm run e2e:local`, and agent command line create and read pass.
 - Transfer check: `npm ci`, compile, tests and build pass on Windows from a copy holding only the files Git tracks.
 
+- Live site: all 9 app pages, the home page and the developer guide load at laptop size with a stand-in wallet and show agreement #1 and case 271. No console errors.
+
 ## Not tested
 
 - Intel Macs.
 - A real ruling reaching the escrow. Case 271 is the first that could deliver one.
 - Approving, claiming, reclaiming and withdrawing on a public network.
-- Disconnecting in the real MetaMask extension.
+- Disconnecting in the real MetaMask extension, and MetaMask transactions from the live site.
+- The MetaMask phone app.
 
 ## Known errors
 
@@ -65,6 +69,5 @@ In development, editing `src/lib/chain.tsx` or `src/lib/wallet.tsx` can log a "m
 
 1. Check whether case 271 has a ruling and that it reached the escrow, then withdraw as the winner.
 2. Fix the evidence ID in `_briefJurors` and `submitEvidence`, and test it. Deploy only with new authorization.
-3. Upload `dist/` to a static host if a live link is needed.
 
 Later: verify the contract source on Blockscout, choose a mainnet court (see docs/DEVELOPMENT.md), get an audit, add an indexer.
