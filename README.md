@@ -15,7 +15,7 @@ Pay a stranger upfront and they might disappear. Do the work first and you might
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TD
     A[Agree on terms] --> B[Client locks payment]
     B --> C[Work is delivered]
     C -->|Approved, or no reply in time| D[Freelancer is paid]
