@@ -67,4 +67,4 @@ In development, editing `src/lib/chain.tsx` or `src/lib/wallet.tsx` can log a "m
 2. Fix the evidence ID in `_briefJurors` and `submitEvidence`, and test it. Deploy only with new authorization.
 3. Upload `dist/` to a static host if a live link is needed.
 
-Later: verify the contract source on Blockscout, choose a mainnet court (see README.md), get an audit, add an indexer.
+Later: verify the contract source on Blockscout, choose a mainnet court (see docs/DEVELOPMENT.md), get an audit, add an indexer.

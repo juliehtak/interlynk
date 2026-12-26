@@ -38,7 +38,7 @@ export function SystemNotices() {
   const items = [
     !deployment && (
       <Notice key="deploy" tone="warn" title={`The escrow contract is not deployed on ${network.name} yet`}>
-        Creating, funding and settling agreements stay disabled until a deployment is recorded in <code>sdk/deployments.json</code>. The README has the deployment steps.
+        Creating, funding and settling agreements stay disabled until a deployment is recorded in <code>sdk/deployments.json</code>. The deployment steps are in <code>docs/DEVELOPMENT.md</code>.
       </Notice>
     ),
     contractError && (
