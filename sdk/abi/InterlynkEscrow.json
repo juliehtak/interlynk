@@ -15,6 +15,28 @@
         "internalType": "string",
         "name": "_metaEvidenceURI",
         "type": "string"
+      },
+      {
+        "components": [
+          {
+            "internalType": "contract IDisputeTemplateRegistry",
+            "name": "templateRegistry",
+            "type": "address"
+          },
+          {
+            "internalType": "contract IEvidenceModule",
+            "name": "evidenceModule",
+            "type": "address"
+          },
+          {
+            "internalType": "string",
+            "name": "template",
+            "type": "string"
+          }
+        ],
+        "internalType": "struct InterlynkEscrow.KlerosV2",
+        "name": "_kleros",
+        "type": "tuple"
       }
     ],
     "stateMutability": "nonpayable",
@@ -99,6 +121,11 @@
   },
   {
     "inputs": [],
+    "name": "InvalidKlerosConfig",
+    "type": "error"
+  },
+  {
+    "inputs": [],
     "name": "InvalidMetadata",
     "type": "error"
   },
@@ -125,6 +152,11 @@
   {
     "inputs": [],
     "name": "InvalidRuling",
+    "type": "error"
+  },
+  {
+    "inputs": [],
+    "name": "MetadataMismatch",
     "type": "error"
   },
   {
@@ -160,6 +192,22 @@
   {
     "inputs": [],
     "name": "ReentrancyGuardReentrantCall",
+    "type": "error"
+  },
+  {
+    "inputs": [
+      {
+        "internalType": "uint256",
+        "name": "value",
+        "type": "uint256"
+      },
+      {
+        "internalType": "uint256",
+        "name": "length",
+        "type": "uint256"
+      }
+    ],
+    "name": "StringsInsufficientHexLength",
     "type": "error"
   },
   {
@@ -406,6 +454,68 @@
       }
     ],
     "name": "DisputeRaised",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "contract IArbitrator",
+        "name": "_arbitrator",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "_arbitratorDisputeID",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "_externalDisputeID",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "_templateId",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "string",
+        "name": "_templateUri",
+        "type": "string"
+      }
+    ],
+    "name": "DisputeRequest",
+    "type": "event"
+  },
+  {
+    "anonymous": false,
+    "inputs": [
+      {
+        "indexed": true,
+        "internalType": "contract IArbitrator",
+        "name": "_arbitrator",
+        "type": "address"
+      },
+      {
+        "indexed": true,
+        "internalType": "uint256",
+        "name": "_arbitratorDisputeID",
+        "type": "uint256"
+      },
+      {
+        "indexed": false,
+        "internalType": "uint256",
+        "name": "_templateId",
+        "type": "uint256"
+      }
+    ],
+    "name": "DisputeRequest",
     "type": "event"
   },
   {
@@ -1245,6 +1355,19 @@
     "type": "function"
   },
   {
+    "inputs": [],
+    "name": "disputeTemplateId",
+    "outputs": [
+      {
+        "internalType": "uint256",
+        "name": "",
+        "type": "uint256"
+      }
+    ],
+    "stateMutability": "view",
+    "type": "function"
+  },
+  {
     "inputs": [
       {
         "internalType": "uint256",
@@ -1300,6 +1423,19 @@
       }
     ],
     "stateMutability": "pure",
+    "type": "function"
+  },
+  {
+    "inputs": [],
+    "name": "evidenceModule",
+    "outputs": [
+      {
+        "internalType": "contract IEvidenceModule",
+        "name": "",
+        "type": "address"
+      }
+    ],
+    "stateMutability": "view",
     "type": "function"
   },
   {
@@ -1398,6 +1534,11 @@
             "type": "bytes32"
           },
           {
+            "internalType": "bytes32",
+            "name": "metadataHash",
+            "type": "bytes32"
+          },
+          {
             "internalType": "uint256",
             "name": "totalAmount",
             "type": "uint256"
@@ -1482,6 +1623,11 @@
             "internalType": "bytes32",
             "name": "deliverableHash",
             "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "deliverableUri",
+            "type": "string"
           }
         ],
         "internalType": "struct InterlynkEscrow.Milestone",
@@ -1543,6 +1689,11 @@
             "internalType": "bytes32",
             "name": "deliverableHash",
             "type": "bytes32"
+          },
+          {
+            "internalType": "string",
+            "name": "deliverableUri",
+            "type": "string"
           }
         ],
         "internalType": "struct InterlynkEscrow.Milestone[]",
@@ -1573,6 +1724,11 @@
       {
         "internalType": "string",
         "name": "statement",
+        "type": "string"
+      },
+      {
+        "internalType": "string",
+        "name": "metadata",
         "type": "string"
       }
     ],

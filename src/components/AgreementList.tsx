@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { PARTICIPANT_LABELS, type Agreement } from "../../sdk";
 import { nextStep, partyOf } from "../lib/actions";
-import { shortAddress, xdai } from "../lib/format";
+import { shortAddress, money } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { AgreementBadge } from "./ui";
 
@@ -27,7 +27,7 @@ export function AgreementList({ agreements, now }: { agreements: Agreement[]; no
                 </p>
                 {step && <p className="mt-1.5 text-sm font-medium text-accent">Next: {step}</p>}
               </div>
-              <span className="font-medium tabular-nums">{xdai(a.totalAmount)} xDAI</span>
+              <span className="font-medium tabular-nums">{money(a.totalAmount)}</span>
               <span className="sm:w-40 sm:text-right"><AgreementBadge status={a.status} /></span>
             </Link>
           </li>

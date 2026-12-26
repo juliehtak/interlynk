@@ -158,5 +158,12 @@ export function loadDraft(): Draft {
   } catch { /* Fall through to a fresh draft. */ }
   return emptyDraft();
 }
+/** False for a blank form, including one that only had the connected wallet filled in. */
+export function hasContent(d: Draft, connected: string | null): boolean {
+  const texts = [d.title, d.description, d.scope, d.deliverables, d.acceptanceCriteria, d.revisionConditions, d.disputeConditions,
+    ...d.milestones.flatMap((m) => [m.title, m.description, m.acceptanceCriteria, m.amount])];
+  return d.milestones.length > 1 || texts.some((t) => t.trim() !== "")
+    || [d.payer, d.recipient].some((a) => a !== "" && !sameAddress(a, connected));
+}
 export const saveDraft = (d: Draft) => localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
 export const clearDraft = () => localStorage.removeItem(DRAFT_KEY);

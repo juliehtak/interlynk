@@ -1,11 +1,12 @@
 import { formatEther } from "ethers";
+import { network } from "./config";
 
 export const sameAddress = (a?: string | null, b?: string | null) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
 export const shortAddress = (a: string) => `${a.slice(0, 6)}…${a.slice(-4)}`;
 export const shortHash = (h: string) => `${h.slice(0, 10)}…${h.slice(-6)}`;
 
 /** Exact below 6 decimals; otherwise truncated (never rounded up) and marked as approximate. */
-export function xdai(wei: bigint): string {
+function amount(wei: bigint): string {
   const [whole = "0", fraction = ""] = formatEther(wei).split(".");
   const digits = fraction.replace(/0+$/, "");
   const grouped = BigInt(whole).toLocaleString("en-US");
@@ -14,6 +15,9 @@ export function xdai(wei: bigint): string {
   if (!cut && whole === "0") return "<0.000001";
   return cut ? `${grouped}.${cut}` : grouped;
 }
+
+/** Amount with the active network's currency, such as "0.5 ETH". */
+export const money = (wei: bigint) => `${amount(wei)} ${network.currency.symbol}`;
 
 export const dateTime = (unix: number) =>
   unix ? new Date(unix * 1000).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";

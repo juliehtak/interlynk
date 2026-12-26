@@ -10,16 +10,16 @@
  *   npm run agent -- dispute 1 0 4 "Criteria not met"
  *   npm run agent -- withdraw
  *
- * Writes need AGENT_PRIVATE_KEY. Payments also need MAX_SPEND_XDAI, a hard per-transaction cap.
+ * Writes need AGENT_PRIVATE_KEY. Payments also need MAX_SPEND, a hard per-transaction cap.
  */
 import "dotenv/config";
 import { readFileSync } from "node:fs";
 import { JsonRpcProvider, Wallet, parseEther } from "ethers";
 import {
-  AGREEMENT_STATUS_LABELS, InterlynkClient, METADATA_SCHEMA, MILESTONE_STATE_LABELS, NETWORKS, agreementIdFromReceipt, getDeployment,
+  AGREEMENT_STATUS_LABELS, DEFAULT_CHAIN_ID, InterlynkClient, METADATA_SCHEMA, MILESTONE_STATE_LABELS, NETWORKS, agreementIdFromReceipt, getDeployment,
 } from "../index";
 
-const chainId = Number(process.env.CHAIN_ID ?? 10200);
+const chainId = Number(process.env.CHAIN_ID ?? DEFAULT_CHAIN_ID);
 const network = NETWORKS[chainId];
 const deployment = getDeployment(chainId);
 if (!network || !deployment) throw new Error(`Interlynk is not deployed on chain ${chainId} yet.`);
@@ -29,8 +29,8 @@ const key = process.env.AGENT_PRIVATE_KEY;
 const client = new InterlynkClient(deployment, provider, key ? new Wallet(key, provider) : null);
 
 function spendLimit(): bigint {
-  const limit = process.env.MAX_SPEND_XDAI;
-  if (!limit) throw new Error("Set MAX_SPEND_XDAI to authorise payments.");
+  const limit = process.env.MAX_SPEND;
+  if (!limit) throw new Error("Set MAX_SPEND to authorise payments.");
   return parseEther(limit);
 }
 function need(value: string | undefined, name: string): string {
@@ -38,7 +38,7 @@ function need(value: string | undefined, name: string): string {
   return value;
 }
 
-/** JSON uses decimal xDAI and relative days so examples never go stale. */
+/** JSON uses decimal amounts in the native currency and relative days so examples never go stale. */
 function loadInput(path: string) {
   const file = JSON.parse(readFileSync(path, "utf8"));
   const now = Math.floor(Date.now() / 1000);
@@ -47,8 +47,8 @@ function loadInput(path: string) {
     ...file,
     revisionWindow: file.revisionWindowDays * 86_400,
     metadata: { schema: METADATA_SCHEMA, ...file.metadata, deliveryDeadline: deadline(file.metadata.deliveryInDays) },
-    milestones: file.milestones.map((m: { amountXdai: string; deliveryInDays: number; reviewDays: number }) => ({
-      amount: parseEther(m.amountXdai),
+    milestones: file.milestones.map((m: { amount: string; deliveryInDays: number; reviewDays: number }) => ({
+      amount: parseEther(m.amount),
       deliveryDeadline: deadline(m.deliveryInDays),
       reviewPeriod: m.reviewDays * 86_400,
     })),

@@ -5,8 +5,9 @@ import {
 } from "../../sdk";
 import { milestoneActions, type Party } from "../lib/actions";
 import { useChain } from "../lib/chain";
-import { dateTime, isReference, relative, shortAddress, shortHash, xdai } from "../lib/format";
-import { TestArbitratorNotice } from "./notices";
+import { dateTime, isReference, relative, shortAddress, shortHash, money } from "../lib/format";
+import { KlerosCase } from "./KlerosCase";
+import { ArbitrationNotice } from "./notices";
 import { Button, Field, MilestoneBadge, Notice, ReferenceLink, TxLink } from "./ui";
 
 type Form = "submit" | "revision" | "dispute" | "evidence" | null;
@@ -125,7 +126,7 @@ export function MilestoneItem({ agreement, milestone: m, party, now, history }: 
           {m.description && <p className="mt-1 max-w-prose whitespace-pre-wrap break-words text-sm leading-relaxed text-muted">{m.description}</p>}
         </div>
         <div className="flex items-center gap-3">
-          <span className="font-medium tabular-nums">{xdai(m.amount)} xDAI</span>
+          <span className="font-medium tabular-nums">{money(m.amount)}</span>
           <MilestoneBadge state={m.state} />
         </div>
       </div>
@@ -139,12 +140,13 @@ export function MilestoneItem({ agreement, milestone: m, party, now, history }: 
       </dl>
 
       {waiting && <p className="mt-4 text-sm text-warn">{waiting}</p>}
+      {m.disputeID !== null && <div className="mt-4 empty:hidden"><KlerosCase disputeID={m.disputeID} /></div>}
       {m.state === MilestoneState.Disputed && (
         <div className="mt-4 space-y-3">
-          <Notice tone="bad" title={`${xdai(m.amount)} xDAI is frozen on-chain`}>
+          <Notice tone="bad" title={`${money(m.amount)} is frozen on-chain`}>
             Dispute #{String(m.disputeID)} is waiting for a ruling. Nobody can approve, claim or refund this milestone until then.
           </Notice>
-          <TestArbitratorNotice />
+          <ArbitrationNotice />
         </div>
       )}
 
@@ -153,9 +155,9 @@ export function MilestoneItem({ agreement, milestone: m, party, now, history }: 
       {Object.values(can).some(Boolean) && (
         <div className="mt-5 flex flex-wrap gap-2">
           {can.submit && <Button disabled={!canTransact} onClick={() => open("submit")} aria-expanded={form === "submit"}>{m.state === MilestoneState.RevisionRequested ? "Submit revision" : "Submit work"}</Button>}
-          {can.approve && <Button disabled={!canTransact} onClick={() => run("Approve", (c) => c.approveMilestone(id, m.index))}>Approve and release {xdai(m.amount)} xDAI</Button>}
-          {can.claim && <Button disabled={!canTransact} onClick={() => run("Claim payment", (c) => c.claimAfterReviewDeadline(id, m.index))}>Claim {xdai(m.amount)} xDAI</Button>}
-          {can.refund && <Button disabled={!canTransact} onClick={() => run("Reclaim funds", (c) => c.refundExpiredMilestone(id, m.index))}>Reclaim {xdai(m.amount)} xDAI</Button>}
+          {can.approve && <Button disabled={!canTransact} onClick={() => run("Approve", (c) => c.approveMilestone(id, m.index))}>Approve and release {money(m.amount)}</Button>}
+          {can.claim && <Button disabled={!canTransact} onClick={() => run("Claim payment", (c) => c.claimAfterReviewDeadline(id, m.index))}>Claim {money(m.amount)}</Button>}
+          {can.refund && <Button disabled={!canTransact} onClick={() => run("Reclaim funds", (c) => c.refundExpiredMilestone(id, m.index))}>Reclaim {money(m.amount)}</Button>}
           {can.requestRevision && <Button variant="secondary" disabled={!canTransact} onClick={() => open("revision")} aria-expanded={form === "revision"}>Request revision</Button>}
           {can.evidence && <Button variant="secondary" disabled={!canTransact} onClick={() => open("evidence")} aria-expanded={form === "evidence"}>Submit evidence</Button>}
           {can.dispute && <Button variant="danger" disabled={!canTransact} onClick={() => open("dispute")} aria-expanded={form === "dispute"}>Raise dispute</Button>}
@@ -189,8 +191,8 @@ export function MilestoneItem({ agreement, milestone: m, party, now, history }: 
           )}
           {form === "dispute" && (
             <p className="text-sm leading-relaxed text-muted">
-              This freezes {xdai(m.amount)} xDAI until the arbitrator rules. The arbitration fee is{" "}
-              <strong className="text-text">{arbitration ? `${xdai(arbitration.fee)} xDAI` : "loading"}</strong>, paid by you and not refunded.
+              This freezes {money(m.amount)} until the arbitrator rules. The arbitration fee is{" "}
+              <strong className="text-text">{arbitration ? `${money(arbitration.fee)}` : "loading"}</strong>, paid by you and not refunded.
               If the arbitrator refuses to rule, the recipient gets {agreement.refusalRecipientBps / 100}% and the payer gets the rest.
             </p>
           )}

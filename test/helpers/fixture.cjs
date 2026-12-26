@@ -6,6 +6,8 @@ const xdai = ethers.parseEther;
 const FEE = xdai("0.01");
 const DAY = 86400;
 const HASH = ethers.id("deliverable");
+const METADATA = JSON.stringify({ title: "Test agreement" });
+const NO_KLEROS = [ethers.ZeroAddress, ethers.ZeroAddress, ""];
 const Status = { None: 0n, Proposed: 1n, Accepted: 2n, Active: 3n, Completed: 4n, Cancelled: 5n };
 const State = {
   Pending: 0n, Funded: 1n, Submitted: 2n, RevisionRequested: 3n,
@@ -15,7 +17,7 @@ const State = {
 async function deploy() {
   const [owner, payer, recipient, stranger] = await ethers.getSigners();
   const arbitrator = await ethers.deployContract("TestArbitrator", [FEE, owner.address]);
-  const escrow = await ethers.deployContract("InterlynkEscrow", [arbitrator.target, "0x", ""]);
+  const escrow = await ethers.deployContract("InterlynkEscrow", [arbitrator.target, "0x", "", NO_KLEROS]);
   return { owner, payer, recipient, stranger, arbitrator, escrow };
 }
 
@@ -29,7 +31,7 @@ async function terms(ctx, overrides = {}) {
     maxRevisions: 1,
     revisionWindow: 2 * DAY,
     refusalRecipientBps: 5000,
-    metadata: JSON.stringify({ title: "Test agreement" }),
+    metadata: METADATA,
     milestones: [
       { amount: xdai("1"), deliveryDeadline: now + 10 * DAY, reviewPeriod: 3 * DAY },
       { amount: xdai("2"), deliveryDeadline: now + 20 * DAY, reviewPeriod: 3 * DAY },
@@ -65,7 +67,7 @@ async function submitted(overrides) {
 }
 async function disputed(overrides) {
   const ctx = await submitted(overrides);
-  await ctx.escrow.connect(ctx.payer).raiseDispute(1, 0, 4, "Criteria not met", { value: FEE });
+  await ctx.escrow.connect(ctx.payer).raiseDispute(1, 0, 4, "Criteria not met", METADATA, { value: FEE });
   return ctx;
 }
 
@@ -76,6 +78,6 @@ async function expectSolvent(escrow) {
 }
 
 module.exports = {
-  xdai, FEE, DAY, HASH, Status, State,
+  xdai, FEE, DAY, HASH, METADATA, NO_KLEROS, Status, State,
   deploy, terms, created, accepted, funded, submit, submitted, disputed, expectSolvent,
 };

@@ -25,13 +25,13 @@ function downloadAbi(name: string, abi: unknown) {
 }
 
 const SETUP = `import { JsonRpcProvider, Wallet, parseEther } from "ethers";
-import { InterlynkClient, NETWORKS, agreementIdFromReceipt, getDeployment } from "./sdk";
+import { DEFAULT_CHAIN_ID, InterlynkClient, NETWORKS, agreementIdFromReceipt, getDeployment } from "./sdk";
 
-const network = NETWORKS[10200];
+const network = NETWORKS[DEFAULT_CHAIN_ID];
 const provider = new JsonRpcProvider(network.rpcUrl);
 // Server-side only. Never put a private key in browser code.
 const signer = new Wallet(process.env.AGENT_PRIVATE_KEY, provider);
-const client = new InterlynkClient(getDeployment(10200), provider, signer);`;
+const client = new InterlynkClient(getDeployment(DEFAULT_CHAIN_ID), provider, signer);`;
 
 const EXAMPLES: [string, string][] = [
   ["Read an agreement", `const agreement = await client.getAgreement(1);
@@ -69,7 +69,7 @@ export function DevelopersPage() {
           <dl className="mb-5 space-y-3 text-sm">
             <div className="grid gap-1 sm:grid-cols-[9rem_1fr]"><dt className="text-muted">Network</dt><dd>{network.name}, chain {network.chainId}</dd></div>
             <div className="grid gap-1 sm:grid-cols-[9rem_1fr]"><dt className="text-muted">Escrow</dt><dd>{deployment ? <AddressLink address={deployment.escrow} full /> : "Not deployed yet"}</dd></div>
-            <div className="grid gap-1 sm:grid-cols-[9rem_1fr]"><dt className="text-muted">Test arbitrator</dt><dd>{deployment ? <AddressLink address={deployment.arbitrator} full /> : "Not deployed yet"}</dd></div>
+            <div className="grid gap-1 sm:grid-cols-[9rem_1fr]"><dt className="text-muted">Arbitrator</dt><dd>{deployment ? <AddressLink address={deployment.arbitrator} full /> : "Not deployed yet"}</dd></div>
           </dl>
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" onClick={() => downloadAbi("InterlynkEscrow", escrowAbi)}><Download className="size-4" aria-hidden /> Escrow ABI</Button>
@@ -80,7 +80,7 @@ export function DevelopersPage() {
         <Panel title="Set up the SDK"><Code>{SETUP}</Code></Panel>
         {EXAMPLES.map(([title, code]) => <Panel key={title} title={title}><Code>{code}</Code></Panel>)}
         <Panel title="Command line">
-          <p className="mb-4 max-w-prose text-sm leading-relaxed text-muted">The repository includes a small command-line client. Set <code>AGENT_PRIVATE_KEY</code> and <code>MAX_SPEND_XDAI</code> in <code>.env</code> first.</p>
+          <p className="mb-4 max-w-prose text-sm leading-relaxed text-muted">The repository includes a small command-line client. Set <code>AGENT_PRIVATE_KEY</code> and <code>MAX_SPEND</code> in <code>.env</code> first.</p>
           <Code>{`npm run agent -- read 1
 npm run agent -- create sdk/examples/agreement.example.json
 npm run agent -- submit 1 0 https://example.com/work.zip`}</Code>

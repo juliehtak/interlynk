@@ -8,7 +8,7 @@ import { AddressLink, AgreementBadge, Badge, Button, Loading, Notice, PageHeader
 import { Withdraw } from "../components/Withdraw";
 import { agreementActions, partyOf, type Party } from "../lib/actions";
 import { useAgreement, useChain } from "../lib/chain";
-import { dateTime, duration, xdai } from "../lib/format";
+import { dateTime, duration, money } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 
 export function Conditions({ metadata: m, a }: { metadata: Agreement["metadata"]; a: Pick<Agreement, "maxRevisions" | "revisionWindow" | "refusalRecipientBps"> }) {
@@ -44,7 +44,7 @@ function AgreementActions({ a, party, now }: { a: Agreement; party: Party; now: 
   const message = can.expiredBeforeFunding
     ? "A milestone deadline passed before funding, so this agreement can no longer be funded. Cancel it and create a new one."
     : can.accept ? "Read every condition and milestone below. Accepting binds you to these exact terms."
-    : can.fund ? `Both parties accepted. Funding moves ${xdai(a.totalAmount)} xDAI from your wallet into the escrow contract.`
+    : can.fund ? `Both parties accepted. Funding moves ${money(a.totalAmount)} from your wallet into the escrow contract.`
     : a.status === AgreementStatus.Proposed ? "Waiting for the other party to accept these terms."
     : "Both parties accepted. Waiting for the payer to fund the escrow.";
 
@@ -53,7 +53,7 @@ function AgreementActions({ a, party, now }: { a: Agreement; party: Party; now: 
       <p className="max-w-prose text-sm leading-relaxed">{message}</p>
       <div className="mt-4 flex flex-wrap gap-2">
         {can.accept && !can.expiredBeforeFunding && <Button disabled={!canTransact} onClick={() => send("Accept agreement", (c) => c.acceptAgreement(a.id, a.termsHash))}>Accept agreement</Button>}
-        {can.fund && <Button disabled={!canTransact} onClick={() => send(`Fund escrow with ${xdai(a.totalAmount)} xDAI`, (c) => c.fundAgreement(a.id, a.totalAmount))}>Fund {xdai(a.totalAmount)} xDAI</Button>}
+        {can.fund && <Button disabled={!canTransact} onClick={() => send(`Fund escrow with ${money(a.totalAmount)}`, (c) => c.fundAgreement(a.id, a.totalAmount))}>Fund {money(a.totalAmount)}</Button>}
         {can.cancel && !confirmCancel && <Button variant="ghost" onClick={() => setConfirmCancel(true)}>Cancel agreement</Button>}
         {can.cancel && confirmCancel && (
           <>
@@ -95,7 +95,7 @@ export function AgreementPage() {
         {amounts.map(([label, value]) => (
           <div key={label} className="flex-1 bg-panel px-5 py-4">
             <dt className="text-sm text-muted">{label}</dt>
-            <dd className="mt-1 whitespace-nowrap font-semibold tabular-nums">{xdai(value)} xDAI</dd>
+            <dd className="mt-1 whitespace-nowrap font-semibold tabular-nums">{money(value)}</dd>
           </div>
         ))}
       </dl>

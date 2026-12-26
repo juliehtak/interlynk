@@ -56,3 +56,37 @@ contract HostileArbitrator is IArbitrator {
         target.rule(id, ruling);
     }
 }
+
+/// @dev Stands in for the Kleros V2 template registry and evidence module. Used by tests only.
+contract MockKlerosV2 {
+    string public template;
+    string[] public evidence;
+    uint256 public lastDisputeID;
+    bool public broken;
+
+    function setBroken(bool value) external {
+        broken = value;
+    }
+
+    function setDisputeTemplate(string calldata, string calldata data, string calldata) external returns (uint256) {
+        template = data;
+        return 7;
+    }
+
+    function submitEvidence(uint256 disputeID, string calldata text) external {
+        require(!broken, "broken");
+        lastDisputeID = disputeID;
+        evidence.push(text);
+    }
+
+    function evidenceCount() external view returns (uint256) {
+        return evidence.length;
+    }
+}
+
+/// @dev Stands in for Arbitrum's system contract at address 100. Used by tests only.
+contract MockArbSys {
+    function arbBlockNumber() external pure returns (uint256) {
+        return 341_000_000;
+    }
+}

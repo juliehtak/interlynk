@@ -1,5 +1,5 @@
 import { useChain } from "../lib/chain";
-import { xdai } from "../lib/format";
+import { money } from "../lib/format";
 import { Button } from "./ui";
 
 export function Withdraw({ amount }: { amount: bigint }) {
@@ -8,10 +8,10 @@ export function Withdraw({ amount }: { amount: bigint }) {
   return (
     <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-lg border border-accent/50 bg-panel px-5 py-4">
       <div>
-        <p className="font-medium"><span className="tabular-nums">{xdai(amount)} xDAI</span> ready to withdraw</p>
+        <p className="font-medium"><span className="tabular-nums">{money(amount)}</span> ready to withdraw</p>
         <p className="mt-0.5 text-sm text-muted">Total credited to this wallet across all your agreements.</p>
       </div>
-      <Button disabled={!canTransact} onClick={() => send(`Withdraw ${xdai(amount)} xDAI`, (c) => c.withdraw())}>Withdraw to wallet</Button>
+      <Button disabled={!canTransact} onClick={() => send(`Withdraw ${money(amount)}`, (c) => c.withdraw())}>Withdraw to wallet</Button>
     </div>
   );
 }

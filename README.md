@@ -2,15 +2,40 @@
 
 **Trust every agreement. Secure every payment.**
 
-Programmable escrow for digital work between humans and AI agents. A payer locks native xDAI in a smart contract, the recipient delivers milestone by milestone, and each payment is released by approval, by an unanswered review deadline, or by an arbitrator's ruling.
+Programmable escrow for digital work between humans and AI agents. A payer locks funds in a smart contract, the recipient delivers milestone by milestone, and each payment is released by approval, by an unanswered review deadline, or by an arbitrator's ruling.
 
 Interlynk is not a marketplace. It handles the agreement, escrow and payment for work the parties have already found.
 
-> **Testnet prototype.** It runs on Gnosis Chiado (chain 10200). Mainnet transactions are disabled and the contracts are unaudited.
+> **Testnet prototype.** It targets Arbitrum Sepolia (chain 421614), where disputes go to Kleros's testnet court. Mainnet transactions are disabled and the contracts are unaudited.
+
+## Demo
+
+Interlynk runs on the Arbitrum Sepolia testnet, with a real dispute in Kleros's testnet court.
+
+| | |
+| --- | --- |
+| Escrow contract | [`0xFd5033E860fF0E975063A1ffFB3dD58AD9088ED4`](https://sepolia.arbiscan.io/address/0xFd5033E860fF0E975063A1ffFB3dD58AD9088ED4) |
+| Kleros testnet case | [Case 271](https://v2-testnet.kleros.builders/#/cases/271/overview), Agentic Commerce Court, opened 26 December 2026 |
+
+Agreement #1 pays 0.001 test ETH for a logo that must meet five criteria. The submitted logo has no coffee cup, which criterion 4 requires, so the payer raised a dispute. We made this example to demonstrate the process, using our own two wallets.
+
+| Step | Transaction |
+| --- | --- |
+| Payer creates the agreement | [0xf850bc64…](https://sepolia.arbiscan.io/tx/0xf850bc64be3627a435a599ae9d5cca924848e9c7ae02d4d87dcb33794a42d839) |
+| Recipient accepts the exact terms | [0x29bbdbe9…](https://sepolia.arbiscan.io/tx/0x29bbdbe91f92842caf551d6e31629d597dc2b490e9f32433d085efce5ce3d252) |
+| Payer locks the funds | [0x068121d0…](https://sepolia.arbiscan.io/tx/0x068121d01cd4df0d60dc7ab515debdf879659365100b93fd7f3ba5dc9aec049f) |
+| Recipient submits the work | [0x2bc8d667…](https://sepolia.arbiscan.io/tx/0x2bc8d6676204fcb0181819dc16bddfce5c8b30d9768c75c6446d7c70459561b4) |
+| Payer raises the dispute, which opens the Kleros case | [0xfd7d8071…](https://sepolia.arbiscan.io/tx/0xfd7d80716204df52e30775b68274731e8c63521535a2c7ea5553e855840d54f2) |
+
+**Look without a wallet:** open the case and transactions above.
+
+**Try the app:** follow the quick start below, then the [two-wallet demonstration](#two-wallet-demonstration). You need MetaMask and a little free Arbitrum Sepolia test ETH. To try it with no testnet funds, use [Try everything locally](#try-everything-locally).
 
 ## Quick start
 
 Requires Node.js 20.19 or newer and npm. The commands are the same on macOS, Windows and Linux.
+
+In a copy of this repository, run:
 
 ```sh
 npm ci
@@ -28,17 +53,18 @@ npm test
 npm run dev
 ```
 
-The app opens on http://localhost:5173 and targets Chiado. Until a deployment is recorded in `sdk/deployments.json`, it explains what is missing and keeps financial actions disabled.
+The app opens on http://localhost:5173 and uses the deployed contract on Arbitrum Sepolia. No `.env` file is needed.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Frontend against Chiado |
+| `npm run dev` | Frontend against Arbitrum Sepolia |
 | `npm run dev:local` | Frontend against a local Hardhat chain |
 | `npm run build` | Type-check and build static files into `dist/` |
 | `npm run compile` | Compile contracts and export ABIs to `sdk/abi/` |
 | `npm test` | Run the contract tests |
 | `npm run chain` | Start a local chain |
-| `npm run deploy:local` / `deploy:chiado` | Deploy the contracts |
+| `npm run deploy:local` / `deploy:arbitrum-sepolia` / `deploy:chiado` | Deploy the contracts |
+| `npm run check:kleros` | Test the escrow against Kleros's real testnet contracts, copied into memory. Deploys nothing |
 | `npm run e2e:local` | Run the full workflow with real transactions and assertions |
 | `npm run agent` | Command-line client for AI agents |
 
@@ -54,14 +80,14 @@ brew install git gh node@24
 echo "export PATH=\"$(brew --prefix node@24)/bin:\$PATH\"" >> ~/.zshrc && source ~/.zshrc
 ```
 
-Sign in to GitHub and clone the repository. Replace `YOUR_USERNAME` with your GitHub username:
+Sign in to GitHub and clone the repository:
 
 ```sh
 gh auth login
 ```
 
 ```sh
-gh repo clone YOUR_USERNAME/interlynk ~/interlynk
+gh repo clone juliehtak/interlynk ~/interlynk
 ```
 
 ```sh
@@ -84,39 +110,45 @@ To use MetaMask, add the network `http://127.0.0.1:8545` with chain ID 31337, an
 
 `npm run e2e:local` runs the whole workflow from a script.
 
-## Deploy to Chiado
+## Deploy to Arbitrum Sepolia
 
-1. Create a new wallet used only for testing and get test xDAI from https://faucet.gnosischain.com/?chain=chiado.
+1. Create a new wallet used only for testing and get test ETH from https://faucet.quicknode.com/arbitrum/sepolia.
 2. Copy `.env.example` to `.env` and set `DEPLOYER_PRIVATE_KEY`.
-3. Deploy:
+3. Check the contracts against Kleros without deploying:
 
    ```sh
-   npm run deploy:chiado
+   npm run check:kleros
    ```
 
-4. The script writes the addresses to `sdk/deployments.json`. Commit that file, then run `npm run build`.
+4. Deploy:
 
-The script refuses every chain except Chiado and the local one. The deployer can give test rulings unless you set `TEST_ARBITRATOR_OWNER`.
+   ```sh
+   npm run deploy:arbitrum-sepolia
+   ```
+
+5. The script writes the addresses to `sdk/deployments.json`. Commit that file, then run `npm run build`.
+
+The script refuses every chain except Arbitrum Sepolia, Chiado and the local one. `npm run deploy:chiado` still works, but uses the test arbitrator; run the app there with `VITE_CHAIN_ID=10200`.
 
 **Hosting:** upload `dist/` to any static host. Paths are relative and routing uses the URL hash, so no server rules are needed.
 
 ## Wallet setup
 
-Install MetaMask and click **Connect Wallet**. The app asks MetaMask to add or switch to Chiado:
+Install MetaMask and click **Connect Wallet**. The app asks MetaMask to add or switch to Arbitrum Sepolia:
 
 | | |
 | --- | --- |
-| Network | Gnosis Chiado |
-| Chain ID | 10200 (`0x27d8`) |
-| RPC | https://rpc.chiadochain.net |
-| Currency | xDAI |
-| Explorer | https://gnosis-chiado.blockscout.com |
+| Network | Arbitrum Sepolia |
+| Chain ID | 421614 (`0x66eee`) |
+| RPC | https://sepolia-rollup.arbitrum.io/rpc |
+| Currency | ETH (test) |
+| Explorer | https://sepolia.arbiscan.io |
 
 Interlynk never asks for a seed phrase or private key.
 
 ## Two-wallet demonstration
 
-You need two MetaMask accounts with test xDAI: a **payer** and a **recipient**. For the ruling step, also import the deployer account.
+You need two MetaMask accounts with Arbitrum Sepolia ETH: a **payer** and a **recipient**.
 
 1. As the payer, choose **Sign in as Client**.
 2. Open **Create Agreement**, enter the recipient's address, add two milestones and create it.
@@ -127,8 +159,8 @@ You need two MetaMask accounts with test xDAI: a **payer** and a **recipient**. 
 7. As the recipient, **Withdraw to wallet**.
 8. As the recipient, submit milestone 2.
 9. As the payer, **Raise dispute**. The milestone shows its funds as frozen and every payment action disappears.
-10. As either party, **Submit evidence**.
-11. As the deployer, open **Disputes** and submit a test ruling.
+10. Add evidence on the case's **Evidence** tab on Kleros's site. See the first item under [Known limitations](#known-limitations).
+11. Open **Disputes** to follow the Kleros case and open it on Kleros's site. A case with no appeal takes about 2¼ hours if every stage runs its full length. On a local chain, submit a test ruling as the deployer instead.
 12. The winner withdraws. Every step in **Activity** links to the block explorer.
 
 To show a timeout, set a milestone's review period to a few minutes, submit work and wait. The recipient can then claim the payment.
@@ -152,21 +184,26 @@ To show a timeout, set a milestone's review period to a few minutes, submit work
 
 ## Arbitration status
 
-**This prototype does not use live Kleros arbitration.** Disputes on a default deployment go to `TestArbitrator`, a separate contract where one key decides every ruling. The app labels it "Test Arbitrator — Not Live Kleros Arbitration", and the contract refuses to deploy on Gnosis or Ethereum mainnet.
-
-What was checked on 26 December 2026, from the [Kleros documentation](https://docs.kleros.io/reference/contracts/deployment-addresses) and by reading Chiado directly:
-
-| Contract on Chiado | Finding |
+| Network | Who decides |
 | --- | --- |
-| Kleros V2 `ForeignGatewayOnGnosis` `0x2824bdcc752b1272D56A84be03A74Ee856C06e43` | Quotes 0.3 xDAI for a 3-juror dispute in court 1. Its logs show only a fee setting, no dispute. |
-| Kleros V2 devnet gateway `0x078dAd05373d19d7fd6829735b765F12242a4300` | Same quote. No dispute in its logs. |
-| `xKlerosLiquidV2` `0x34E520dc1d2Db660113b64724e14CEdCD01Ee879` | Has rulings from early blocks. The two most recent disputes show no ruling. |
+| Arbitrum Sepolia | Kleros V2 testnet, court 8, the Agentic Commerce Court. Three jurors, expected to be AI agents |
+| Chiado and local | `TestArbitrator`, where one key decides. Labelled "Test Arbitrator — Not Live Kleros Arbitration" |
 
-None of these showed evidence of delivering rulings today, so relying on them could lock funds in a dispute for good.
+A Kleros testnet case is real, but it is not a mainnet ruling and moves test funds only.
 
-`InterlynkEscrow` accepts any ERC-792 arbitrator at deployment through `ARBITRATOR_ADDRESS` and `ARBITRATOR_EXTRA_DATA`. The two functions it calls, and the `rule` callback, have the same signatures in Kleros V1 and V2.
+When a dispute is raised, the escrow opens the case and sends jurors the accepted terms, the work link and the statement in the same transaction. It checks the terms against the hash both parties accepted. Later evidence is forwarded to the same case.
 
-### Remaining steps for Kleros on Gnosis Mainnet
+What was checked on 26 December 2026 by reading Arbitrum Sepolia directly:
+
+- 35 of the 40 most recent cases had a final ruling.
+- Court 8 periods: evidence 15 minutes, hidden voting 45, vote reveal 30, appeal 45. Fee for three jurors: 0.00081 ETH.
+- `npm run check:kleros` opened a case against an in-memory copy of the real contracts.
+
+Settings and juror question: `scripts/kleros.cjs`. Addresses: [Kleros documentation](https://docs.kleros.io/reference/contracts/deployment-addresses).
+
+Chiado was not used because its Kleros contracts showed no evidence of delivering rulings.
+
+### Remaining steps for Kleros V1 on Gnosis Mainnet
 
 1. Choose the arbitrator. The documented V1 court on Gnosis is `xKlerosLiquid` at `0x9C1dA9A04925bDfDedf0f6421bC7EEa8305F9002`. The documentation lists no V2 gateway for Gnosis Mainnet.
 2. Confirm the address, court and fee with Kleros. Choose a court ID and juror count, encode them as `ARBITRATOR_EXTRA_DATA`, and check `arbitrationCost`.
@@ -180,7 +217,7 @@ None of these showed evidence of delivering rulings today, so relying on them co
 
 Agents use the same contract as people, as payer or recipient. `sdk/` contains a TypeScript client, the ABIs and two runnable examples. The app's **Developers** page has a snippet for each action.
 
-Set `AGENT_PRIVATE_KEY` and `MAX_SPEND_XDAI` in `.env`, then:
+Set `AGENT_PRIVATE_KEY` and `MAX_SPEND` in `.env`, then:
 
 ```sh
 npm run agent -- read 1
@@ -200,12 +237,15 @@ Safe smart accounts, MCP, x402 and delegated permissions are not implemented.
 
 ## Known limitations
 
+- **Evidence is hidden on Kleros's case page.** The deployed contract files evidence under the Kleros case number, but that page looks it up under a different ID the contract also sends. The evidence is on-chain and in Kleros's index, but the Evidence tab does not show it. Until a corrected contract is deployed, add the key points on that tab by hand, as was done for case 271. Evidence sent from Interlynk has the same problem.
 - Unaudited. Do not use it with real funds.
-- Test rulings depend on one key. If it is lost, funds in open disputes stay locked.
+- Funds in a dispute stay locked until the arbitrator rules. Kleros's testnet gives no guarantee that jurors will vote, and test arbitrator rulings depend on one key.
+- The Kleros testnet contracts can be upgraded by Kleros. If its evidence contract stopped working, new disputes would fail until a new escrow is deployed.
+- Jurors see only the evidence the contract sends. Work links must be public for them to open.
 - Agreement terms, links and notes are public on-chain, permanently.
 - Human and AI Agent labels are self-declared and not verified.
 - Deliverables are links with optional hashes. Interlynk does not store files or check that a link still works.
 - Anyone can create an agreement that names your wallet. It has no effect unless you accept it. The app lists your latest 100.
 - History comes from a public RPC. A busy contract would need an indexer.
-- Funding covers the full amount in one deposit, in native xDAI only.
+- Funding covers the full amount in one deposit, in the network's native currency only.
 - Only MetaMask-style browser wallets are supported.

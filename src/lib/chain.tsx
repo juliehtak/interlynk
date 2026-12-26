@@ -1,8 +1,9 @@
 import { Contract, isError, type ContractTransactionResponse, type JsonRpcSigner, type TransactionReceipt } from "ethers";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { InterlynkClient, arbitratorAbi } from "../../sdk";
-import { deployment, readProvider, reader } from "./config";
+import { InterlynkClient, arbitratorAbi, type KlerosCourt } from "../../sdk";
+import { deployment, network, readProvider, reader } from "./config";
 import { errorMessage } from "./errors";
+import { sameAddress } from "./format";
 import { useWallet } from "./wallet";
 
 // ------------------------------------------------------------ transactions
@@ -20,6 +21,8 @@ export interface ArbitrationInfo {
   arbitrator: string;
   fee: bigint;
   isTest: boolean;
+  /** Set only when the escrow's own arbitrator is the known Kleros contract. */
+  kleros: KlerosCourt | null;
   owner: string | null;
 }
 
@@ -49,20 +52,40 @@ export function ChainProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!reader || !deployment) return;
-    (async () => {
-      if ((await readProvider.getCode(deployment.escrow)) === "0x") {
+    const client = reader;
+    const { escrow } = deployment;
+    let live = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      if ((await readProvider.getCode(escrow)) === "0x") {
         throw new Error("No contract exists at the configured escrow address.");
       }
       // Ask the escrow itself which arbitrator it trusts, not the config file.
-      const arbitrator: string = await reader.contract.arbitrator();
+      const arbitrator: string = await client.contract.arbitrator();
       const probe = new Contract(arbitrator, arbitratorAbi, readProvider);
       const [fee, isTest] = await Promise.all([
-        reader.arbitrationCost(),
+        client.arbitrationCost(),
         probe.isTestArbitrator().then(Boolean, () => false),
       ]);
-      setArbitration({ arbitrator, fee, isTest, owner: isTest ? await probe.owner() : null });
+      const kleros = sameAddress(arbitrator, network.kleros?.core) ? network.kleros! : null;
+      const owner: string | null = isTest ? await probe.owner() : null;
+      if (!live) return;
+      setArbitration({ arbitrator, fee, isTest, kleros, owner });
       setContractError(null);
-    })().catch((e) => setContractError(errorMessage(e)));
+    };
+    // Keep retrying, so a dropped connection never leaves every action disabled.
+    const run = (failures: number) => {
+      check().catch((e) => {
+        if (!live) return;
+        if (failures >= 1) setContractError(errorMessage(e));
+        timer = setTimeout(() => run(failures + 1), Math.min(1_000 * 2 ** failures, 15_000));
+      });
+    };
+    run(0);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
   }, [version]);
 
   const dismiss = useCallback((id: number) => setNotices((all) => all.filter((n) => n.id !== id)), []);
@@ -189,6 +212,11 @@ export function useAgreement(id: string | undefined) {
     ]);
     return { agreement, history, withdrawable, now };
   });
+}
+
+export function useKlerosCase(disputeID: bigint) {
+  const { arbitration } = useChain();
+  return useQuery(reader && arbitration?.kleros ? `kleros:${disputeID}` : null, () => reader!.getKlerosCase(disputeID));
 }
 
 export function useActivity() {

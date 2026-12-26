@@ -106,6 +106,21 @@ export interface Agreement {
   milestones: Milestone[];
 }
 
+export const KLEROS_PERIODS = ["Evidence", "Hidden voting", "Vote reveal", "Appeal", "Finished"] as const;
+
+/** Live state of a case, read from KlerosCore. */
+export interface KlerosCase {
+  disputeID: bigint;
+  /** Index into KLEROS_PERIODS. */
+  period: number;
+  /** Unix seconds at which the current period can end. Null once the case is finished. */
+  periodEnds: number | null;
+  /** True once Kleros has delivered the ruling to the escrow. */
+  ruled: boolean;
+  /** Provisional until `ruled`. Null before any vote can be counted, or while votes are tied. */
+  ruling: number | null;
+}
+
 export interface HistoryEvent {
   key: string;
   name: string;

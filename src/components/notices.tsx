@@ -1,5 +1,5 @@
 import { CheckCircle2, Loader2, X, XCircle } from "lucide-react";
-import { deployment, network } from "../lib/config";
+import { deployment, isUnsafeAccount, network } from "../lib/config";
 import { useChain } from "../lib/chain";
 import { useWallet } from "../lib/wallet";
 import { Button, Notice, TxLink } from "./ui";
@@ -33,7 +33,7 @@ export function TransactionNotices() {
 
 /** Explains anything that would stop the connected wallet from transacting. */
 export function SystemNotices() {
-  const { wrongNetwork, switchNetwork, error } = useWallet();
+  const { address, wrongNetwork, switchNetwork, switchAccount, error } = useWallet();
   const { contractError } = useChain();
   const items = [
     !deployment && (
@@ -42,11 +42,16 @@ export function SystemNotices() {
       </Notice>
     ),
     contractError && (
-      <Notice key="contract" tone="bad" title="The escrow contract could not be read">{contractError}</Notice>
+      <Notice key="contract" tone="bad" title="The escrow contract could not be read">{contractError} Retrying automatically.</Notice>
     ),
     wrongNetwork && (
       <Notice key="network" tone="warn" title={`Your wallet is on a different network`} action={<Button variant="secondary" onClick={switchNetwork}>Switch to {network.name}</Button>}>
         You can browse, but transactions need {network.name}.
+      </Notice>
+    ),
+    isUnsafeAccount(address) && (
+      <Notice key="unsafe" tone="bad" title="This is a public test account" action={<Button variant="secondary" onClick={switchAccount}>Switch account</Button>}>
+        Its private key is published for local testing, so anyone can take its funds. Use an account only you control on {network.name}.
       </Notice>
     ),
     error && <Notice key="wallet" tone="bad" title="Wallet problem">{error}</Notice>,
@@ -54,12 +59,19 @@ export function SystemNotices() {
   return items.length ? <div className="mb-8 space-y-3">{items}</div> : null;
 }
 
-export function TestArbitratorNotice() {
+export function ArbitrationNotice() {
   const { arbitration } = useChain();
+  if (arbitration?.kleros) {
+    return (
+      <Notice title="Kleros testnet arbitration">
+        Disputes open a real case in Kleros’s {arbitration.kleros.courtName} on {network.name}. It is a testnet court, so its rulings move test funds only. Jurors see the agreement terms, the work link and your statement. The time to add more evidence can be as short as 15 minutes.
+      </Notice>
+    );
+  }
   if (!arbitration?.isTest) return null;
   return (
     <Notice tone="warn" title="Test Arbitrator — Not Live Kleros Arbitration">
-      Disputes on this deployment are decided by a single test key, not by Kleros jurors. Use it only to try the dispute flow with test xDAI.
+      Disputes on this deployment are decided by a single test key, not by Kleros jurors. Use it only to try the dispute flow with test funds.
     </Notice>
   );
 }

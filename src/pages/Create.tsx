@@ -4,10 +4,10 @@ import { Link } from "react-router-dom";
 import { AgreementStatus, PARTICIPANT_LABELS, agreementIdFromReceipt } from "../../sdk";
 import { AddressLink, Button, Field, Notice, PageHeader, Panel, Tabs, buttonClass, cx } from "../components/ui";
 import { useAgreement, useChain } from "../lib/chain";
-import { deployment, reader } from "../lib/config";
-import { MAX_MILESTONES, clearDraft, emptyDraft, loadDraft, newMilestone, saveDraft, seconds, toInput, toUnix, total, validate, type Draft, type Errors, type MilestoneDraft, type Period, type Unit } from "../lib/draft";
+import { deployment, network, reader } from "../lib/config";
+import { MAX_MILESTONES, clearDraft, emptyDraft, hasContent, loadDraft, newMilestone, saveDraft, seconds, toInput, toUnix, total, validate, type Draft, type Errors, type MilestoneDraft, type Period, type Unit } from "../lib/draft";
 import { errorMessage } from "../lib/errors";
-import { dateTime, duration, sameAddress, xdai } from "../lib/format";
+import { dateTime, duration, sameAddress, money } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { Conditions } from "./Agreement";
 
@@ -31,6 +31,9 @@ function PeriodField({ label, value, onChange, error, hint }: { label: string; v
 export function CreatePage() {
   const { address, role } = useWallet();
   const [draft, setDraft] = useState<Draft>(loadDraft);
+  /** The draft as it was loaded, until the user starts over or creates the agreement. */
+  const [restored, setRestored] = useState<Draft | null>(draft);
+  const [confirmReset, setConfirmReset] = useState(false);
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState<Errors>({});
   const [createdId, setCreatedId] = useState<string | null>(null);
@@ -55,6 +58,13 @@ export function CreatePage() {
     setErrors({});
     setStep(n);
     heading.current?.scrollIntoView({ block: "center" });
+  };
+  const startOver = () => {
+    setCreatedId(null);
+    setRestored(null);
+    setConfirmReset(false);
+    setDraft({ ...emptyDraft(), ...(address ? { [role === "client" ? "payer" : "recipient"]: address } : {}) });
+    goTo(0);
   };
   const next = () => {
     // Recheck everything so far: deadlines can lapse while the form sits open.
@@ -106,6 +116,18 @@ export function CreatePage() {
           </li>
         ))}
       </ol>
+      {restored && step < 4 && hasContent(restored, address) && (
+        <div className="mb-6">
+          <Notice title="Draft restored" action={confirmReset ? (
+            <div className="flex flex-wrap gap-2">
+              <Button variant="danger" onClick={startOver}>Delete draft</Button>
+              <Button variant="ghost" onClick={() => setConfirmReset(false)}>Keep draft</Button>
+            </div>
+          ) : <Button variant="secondary" onClick={() => setConfirmReset(true)}>Start over</Button>}>
+            {confirmReset ? "Delete everything entered in this form? This cannot be undone." : "This is unfinished text saved in this browser. Check the wallet addresses, amounts and deadlines before you continue."}
+          </Notice>
+        </div>
+      )}
       {Object.keys(errors).length > 0 && <div className="mb-6"><Notice tone="bad" title={errors.size ?? "Fix the highlighted fields to continue"} /></div>}
 
       {step === 0 && (
@@ -152,7 +174,7 @@ export function CreatePage() {
               <div className="space-y-5">
                 <div className="grid gap-5 sm:grid-cols-[1fr_12rem]">
                   <Field label="Title" error={errors[`${m.key}.title`]}>{(p) => <input {...p} maxLength={120} className="field" value={m.title} onChange={(e) => setMilestone(m.key, { title: e.target.value })} />}</Field>
-                  <Field label="Payment (xDAI)" error={errors[`${m.key}.amount`]}>{(p) => <input {...p} inputMode="decimal" className="field tabular-nums" placeholder="0.00" value={m.amount} onChange={(e) => setMilestone(m.key, { amount: e.target.value })} />}</Field>
+                  <Field label={`Payment (${network.currency.symbol})`} error={errors[`${m.key}.amount`]}>{(p) => <input {...p} inputMode="decimal" className="field tabular-nums" placeholder="0.00" value={m.amount} onChange={(e) => setMilestone(m.key, { amount: e.target.value })} />}</Field>
                 </div>
                 <Field label="Description" error={errors[`${m.key}.description`]}>{(p) => <textarea {...p} rows={2} className="field" value={m.description} onChange={(e) => setMilestone(m.key, { description: e.target.value })} />}</Field>
                 <Field label="Acceptance criteria" error={errors[`${m.key}.acceptanceCriteria`]}>{(p) => <textarea {...p} rows={2} className="field" value={m.acceptanceCriteria} onChange={(e) => setMilestone(m.key, { acceptanceCriteria: e.target.value })} />}</Field>
@@ -165,15 +187,15 @@ export function CreatePage() {
           ))}
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Button variant="secondary" disabled={draft.milestones.length >= MAX_MILESTONES} onClick={() => set({ milestones: [...draft.milestones, newMilestone(draft)] })}><Plus className="size-4" aria-hidden /> Add milestone</Button>
-            <p className="text-sm text-muted">Total escrow <strong className="ml-2 text-lg tabular-nums text-text">{xdai(total(draft))} xDAI</strong></p>
+            <p className="text-sm text-muted">Total escrow <strong className="ml-2 text-lg tabular-nums text-text">{money(total(draft))}</strong></p>
           </div>
         </div>
       )}
 
       {step === 3 && <ReviewStep draft={draft} />}
       {step === 4 && (
-        <CreateStep draft={draft} createdId={createdId} onCreated={(id) => { setCreatedId(id); clearDraft(); }}
-          onReset={() => { setCreatedId(null); setDraft({ ...emptyDraft(), ...(address ? { [role === "client" ? "payer" : "recipient"]: address } : {}) }); goTo(0); }} />
+        <CreateStep draft={draft} createdId={createdId} onCreated={(id) => { setCreatedId(id); setRestored(null); clearDraft(); }}
+          onReset={startOver} />
       )}
 
       {!createdId && (
@@ -204,11 +226,11 @@ function ReviewStep({ draft }: { draft: Draft }) {
         </dl>
         <Conditions metadata={input.metadata} a={input} />
       </Panel>
-      <Panel title="Milestones" action={<strong className="tabular-nums">{xdai(total(draft))} xDAI total</strong>}>
+      <Panel title="Milestones" action={<strong className="tabular-nums">{money(total(draft))} total</strong>}>
         <ol className="divide-y divide-line">
           {draft.milestones.map((m, i) => (
             <li key={m.key} className="py-4 text-sm first:pt-0 last:pb-0">
-              <p className="flex justify-between gap-4 text-base font-medium"><span className="break-words">{i + 1}. {m.title}</span><span className="whitespace-nowrap tabular-nums">{xdai(input.milestones[i]!.amount)} xDAI</span></p>
+              <p className="flex justify-between gap-4 text-base font-medium"><span className="break-words">{i + 1}. {m.title}</span><span className="whitespace-nowrap tabular-nums">{money(input.milestones[i]!.amount)}</span></p>
               <p className="mt-1 max-w-prose whitespace-pre-wrap leading-relaxed text-muted">{m.description}</p>
               <p className="mt-2 max-w-prose whitespace-pre-wrap leading-relaxed"><span className="text-muted">Accepted when: </span>{m.acceptanceCriteria}</p>
               <p className="mt-2 text-muted">Due {dateTime(toUnix(m.deadline))}, then {duration(seconds(m.review))} to review</p>
@@ -225,7 +247,7 @@ function CreateStep({ draft, createdId, onCreated, onReset }: { draft: Draft; cr
   const { address } = useWallet();
   const { send, canTransact, busy } = useChain();
   const { data } = useAgreement(createdId ?? undefined);
-  const amount = `${xdai(total(draft))} xDAI`;
+  const amount = `${money(total(draft))}`;
 
   if (!createdId) {
     const isPayer = sameAddress(draft.payer, address);
@@ -255,7 +277,7 @@ function CreateStep({ draft, createdId, onCreated, onReset }: { draft: Draft; cr
           : "The other party must accept next. The agreement already appears in their Interlynk account. This page updates by itself."}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
-        {canFund && a && <Button disabled={!canTransact} loading={busy} onClick={() => send(`Fund escrow with ${xdai(a.totalAmount)} xDAI`, (c) => c.fundAgreement(a.id, a.totalAmount))}>Fund {xdai(a.totalAmount)} xDAI</Button>}
+        {canFund && a && <Button disabled={!canTransact} loading={busy} onClick={() => send(`Fund escrow with ${money(a.totalAmount)}`, (c) => c.fundAgreement(a.id, a.totalAmount))}>Fund {money(a.totalAmount)}</Button>}
         <Link to={`/app/agreements/${createdId}`} className={buttonClass(canFund ? "secondary" : "primary")}>Open agreement</Link>
         <Button variant="ghost" onClick={onReset}>Create another</Button>
       </div>

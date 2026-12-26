@@ -2,7 +2,7 @@
  * Runs the complete two-milestone workflow with real transactions and checks each result.
  *
  *   Local:  npm run chain | npm run deploy:local | npm run e2e:local
- *   Chiado: set CHAIN_ID=10200 plus PAYER_PRIVATE_KEY, RECIPIENT_PRIVATE_KEY and
+ *   Chiado (test arbitrator only): set CHAIN_ID=10200 plus PAYER_PRIVATE_KEY, RECIPIENT_PRIVATE_KEY and
  *           ARBITRATOR_PRIVATE_KEY (the test arbitrator's owner) in .env
  */
 import "dotenv/config";
@@ -17,6 +17,7 @@ const chainId = Number(process.env.CHAIN_ID ?? 31337);
 const network = NETWORKS[chainId];
 const deployment = getDeployment(chainId);
 if (!network?.transactionsEnabled) throw new Error(`Chain ${chainId} is not enabled.`);
+if (network.kleros) throw new Error("Only Kleros jurors can rule here. Use a local chain, or `npm run check:kleros`.");
 if (!deployment) throw new Error(`No deployment for chain ${chainId}. Deploy first.`);
 
 const provider = new JsonRpcProvider(network.rpcUrl, chainId, { staticNetwork: true, cacheTimeout: -1 });
@@ -94,7 +95,7 @@ await send("Recipient submits milestone 1", freelancer.submitMilestone(id, 0, "h
 await send("Payer approves milestone 1", client.approveMilestone(id, 0));
 const credit = await client.withdrawable(recipientAddress);
 assert.ok(credit >= amount);
-const withdrawal = await send(`Recipient withdraws ${formatEther(credit)} xDAI`, freelancer.withdraw());
+const withdrawal = await send(`Recipient withdraws ${formatEther(credit)} ${network.currency.symbol}`, freelancer.withdraw());
 const [before, after] = await Promise.all([withdrawal.blockNumber - 1, withdrawal.blockNumber].map((n) => provider.getBalance(deployment.escrow, n)));
 assert.equal(before! - after!, credit);
 

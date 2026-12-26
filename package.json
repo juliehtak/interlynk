@@ -17,7 +17,9 @@
     "test": "hardhat test",
     "chain": "hardhat node",
     "deploy:local": "hardhat run scripts/deploy.cjs --network localhost",
+    "deploy:arbitrum-sepolia": "hardhat run scripts/deploy.cjs --network arbitrumSepolia",
     "deploy:chiado": "hardhat run scripts/deploy.cjs --network chiado",
+    "check:kleros": "hardhat run scripts/check-kleros.cjs",
     "e2e:local": "tsx sdk/examples/full-workflow.ts",
     "agent": "tsx sdk/examples/agent-cli.ts"
   },

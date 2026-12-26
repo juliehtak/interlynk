@@ -134,7 +134,7 @@ describe("Agreement lifecycle", () => {
     await expect(escrow.getMilestone(1, 2)).to.be.revertedWithCustomError(escrow, "UnknownMilestone");
     await expect(escrow.connect(payer).approveMilestone(1, 2)).to.be.revertedWithCustomError(escrow, "UnknownMilestone");
     await expect(payer.sendTransaction({ to: escrow.target, value: 1n })).to.be.reverted;
-    await expect(ethers.deployContract("InterlynkEscrow", [stranger.address, "0x", ""]))
+    await expect(ethers.deployContract("InterlynkEscrow", [stranger.address, "0x", "", f.NO_KLEROS]))
       .to.be.revertedWithCustomError(escrow, "InvalidArbitrator");
     expect((await escrow.getMilestone(1, 1)).state).to.equal(State.Funded);
   });

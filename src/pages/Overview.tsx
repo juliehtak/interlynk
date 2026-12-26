@@ -7,7 +7,7 @@ import { Withdraw } from "../components/Withdraw";
 import { nextStep, partyOf } from "../lib/actions";
 import { useAgreements } from "../lib/chain";
 import { deployment } from "../lib/config";
-import { xdai } from "../lib/format";
+import { money } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 
 export function OverviewPage() {
@@ -20,8 +20,8 @@ export function OverviewPage() {
   const disputes = mine.flatMap((a) => a.milestones).filter((m) => m.state === MilestoneState.Disputed).length;
 
   const metrics = [
-    [isClient ? "Locked in escrow" : "Secured for you", `${xdai(sum((a) => a.lockedAmount))} xDAI`],
-    [isClient ? "Paid to freelancers" : "Earned", `${xdai(sum((a) => a.paidAmount))} xDAI`],
+    [isClient ? "Locked in escrow" : "Secured for you", `${money(sum((a) => a.lockedAmount))}`],
+    [isClient ? "Paid to freelancers" : "Earned", `${money(sum((a) => a.paidAmount))}`],
     ["Active agreements", String(mine.filter((a) => a.status === AgreementStatus.Active).length)],
     ["Open disputes", String(disputes)],
   ];

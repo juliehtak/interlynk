@@ -6,7 +6,7 @@ import {
 import escrowAbi from "./abi/InterlynkEscrow.json";
 import arbitratorAbi from "./abi/TestArbitrator.json";
 import { NETWORKS, type Deployment } from "./networks";
-import { METADATA_SCHEMA, type Agreement, type AgreementInput, type AgreementMetadata, type HistoryEvent } from "./types";
+import { METADATA_SCHEMA, type Agreement, type AgreementInput, type AgreementMetadata, type HistoryEvent, type KlerosCase } from "./types";
 
 export * from "./types";
 export * from "./networks";
@@ -17,8 +17,14 @@ export const arbitratorInterface = new Interface(arbitratorAbi);
 
 const LOG_CHUNK = 500_000;
 const REORG_MARGIN = 20;
-// The ERC-792 / ERC-1497 events duplicate Interlynk's own, richer events.
-const STANDARD_EVENTS = new Set(["Dispute", "Evidence", "Ruling", "MetaEvidence"]);
+// The ERC-792 / ERC-1497 and Kleros V2 events duplicate Interlynk's own, richer events.
+const STANDARD_EVENTS = new Set(["Dispute", "DisputeRequest", "Evidence", "Ruling", "MetaEvidence"]);
+
+const klerosCoreAbi = [
+  "function disputes(uint256) view returns (uint96 courtID, address arbitrated, uint8 period, bool ruled, uint256 lastPeriodChange)",
+  "function currentRuling(uint256) view returns (uint256 ruling, bool tied, bool overridden)",
+  "function getTimesPerPeriod(uint96) view returns (uint256[4])",
+];
 
 const isString = (v: unknown): v is string => typeof v === "string";
 
@@ -133,6 +139,21 @@ export class InterlynkClient {
 
   arbitrationCost(): Promise<bigint> {
     return this.contract.arbitrationCost();
+  }
+
+  /** Live Kleros case. Only valid when the escrow's arbitrator is KlerosCore. */
+  async getKlerosCase(disputeID: bigint): Promise<KlerosCase> {
+    const core = new Contract(this.deployment.arbitrator, klerosCoreAbi, this.provider);
+    const [dispute, current] = await Promise.all([core.disputes(disputeID), core.currentRuling(disputeID)]);
+    const period = Number(dispute.period);
+    const times = period < 4 ? await core.getTimesPerPeriod(dispute.courtID) : null;
+    return {
+      disputeID,
+      period,
+      periodEnds: times ? Number(dispute.lastPeriodChange + times[period]) : null,
+      ruled: dispute.ruled,
+      ruling: dispute.ruled || (period >= 3 && !current.tied) ? Number(current.ruling) : null,
+    };
   }
 
   computeTermsHash(input: AgreementInput): Promise<string> {
@@ -252,11 +273,12 @@ export class InterlynkClient {
     return (await this.write()).refundExpiredMilestone(id, index);
   }
 
-  /** Pays the current arbitration fee. Refuses to spend more than `maxFee` wei. */
+  /** Pays the current arbitration fee. Refuses to spend more than `maxFee` wei. Jurors get the accepted terms. */
   async raiseDispute(id: bigint | number, index: number, reason: number, statement: string, maxFee: bigint): Promise<ContractTransactionResponse> {
-    const cost = await this.arbitrationCost();
+    const [cost, agreement] = await Promise.all([this.arbitrationCost(), this.contract.getAgreement(id)]);
     if (cost > maxFee) throw new Error(`Arbitration costs ${cost} wei, above the ${maxFee} wei limit.`);
-    return (await this.write()).raiseDispute(id, index, reason, statement, { value: cost });
+    const metadata = await this.getRawMetadata(BigInt(id), Number(agreement.createdBlock));
+    return (await this.write()).raiseDispute(id, index, reason, statement, metadata, { value: cost });
   }
 
   async submitEvidence(id: bigint | number, index: number, uri: string, contentHash = ZeroHash): Promise<ContractTransactionResponse> {

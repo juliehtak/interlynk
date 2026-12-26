@@ -4,11 +4,12 @@ import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { DISPUTE_REASONS, RULING_LABELS, arbitratorAbi } from "../../sdk";
 import { titleOf } from "../components/AgreementList";
-import { TestArbitratorNotice } from "../components/notices";
+import { KlerosCase } from "../components/KlerosCase";
+import { ArbitrationNotice } from "../components/notices";
 import { Badge, Button, EmptyState, Field, Loading, Notice, PageHeader, Panel, TxLink } from "../components/ui";
 import { useActivity, useAgreements, useChain } from "../lib/chain";
 import { deployment } from "../lib/config";
-import { dateTime, sameAddress, xdai } from "../lib/format";
+import { dateTime, sameAddress, money } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 
 /** Visible only to the test arbitrator's owner. Rulings here are controlled tests. */
@@ -65,7 +66,7 @@ export function DisputesPage() {
   return (
     <>
       <PageHeader title="Disputes">Raise a dispute from the milestone it concerns. Its funds stay frozen until the arbitrator rules.</PageHeader>
-      <div className="mb-8"><TestArbitratorNotice /></div>
+      <div className="mb-8"><ArbitrationNotice /></div>
       {error && <div className="mb-6"><Notice tone="bad" title="Could not load the latest blockchain data">{error}</Notice></div>}
       {loading && <Loading label="Reading disputes from the blockchain" />}
       {rows.length > 0 && (
@@ -79,7 +80,7 @@ export function DisputesPage() {
               <li key={e.key} className="grid gap-x-6 gap-y-2 px-5 py-4 sm:grid-cols-[1fr_auto]">
                 <div className="min-w-0">
                   <Link to={`/app/agreements/${a.id}`} className="font-medium underline-offset-4 hover:underline">Dispute #{id}: {m.title}</Link>
-                  <p className="text-sm text-muted">{titleOf(a)} · {xdai(m.amount)} xDAI · {dateTime(e.timestamp)}</p>
+                  <p className="text-sm text-muted">{titleOf(a)} · {money(m.amount)} · {dateTime(e.timestamp)}</p>
                   <p className="mt-2 text-sm">{DISPUTE_REASONS[Number(e.args.reason)] ?? "Other"}</p>
                   <p className="mt-0.5 max-w-prose whitespace-pre-wrap break-words text-sm text-muted">{String(e.args.statement)}</p>
                 </div>
@@ -87,6 +88,7 @@ export function DisputesPage() {
                   {ruling === undefined ? <Badge tone="bad">Awaiting ruling</Badge> : <Badge>{RULING_LABELS[ruling] ?? "Ruled"}</Badge>}
                   <TxLink hash={e.transactionHash} />
                 </div>
+                <div className="empty:hidden sm:col-span-2"><KlerosCase disputeID={BigInt(id)} /></div>
               </li>
             );
           })}

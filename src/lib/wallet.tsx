@@ -29,6 +29,21 @@ function findProvider(): InjectedProvider | null {
   return announced ?? injected?.providers?.find((p) => p.isMetaMask) ?? injected ?? null;
 }
 
+/**
+ * Always lets the user pick. eth_requestAccounts silently returns the accounts approved
+ * earlier, so a newly added account would never be offered.
+ */
+async function askForAccounts(source: InjectedProvider): Promise<string[]> {
+  try {
+    await source.request({ method: "wallet_requestPermissions", params: [{ eth_accounts: {} }] });
+    return await source.request({ method: "eth_accounts" });
+  } catch (e) {
+    const code = (e as { code?: number }).code;
+    if (code !== 4200 && code !== -32601) throw e; // Only fall back if the wallet lacks the method.
+    return source.request({ method: "eth_requestAccounts" });
+  }
+}
+
 // Preferences only. No financial state is ever stored in the browser.
 const SESSION_KEY = "interlynk.session";
 const ROLE_KEY = "interlynk.role";
@@ -45,6 +60,8 @@ interface WalletState {
   wrongNetwork: boolean;
   connect(role?: Role): Promise<boolean>;
   disconnect(): void;
+  /** Opens the wallet's account picker. */
+  switchAccount(): Promise<void>;
   switchNetwork(): Promise<void>;
   setRole(role: Role): void;
   refreshBalance(): Promise<void>;
@@ -88,6 +105,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setBalance(null);
   }, []);
 
+  /** Also withdraws the site's approval, so the next sign-in starts from a clean choice. */
+  const signOut = useCallback(() => {
+    provider?.request({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(() => {});
+    disconnect();
+  }, [provider, disconnect]);
+
   const requestNetwork = useCallback(async (source: InjectedProvider) => {
     const hexId = `0x${network.chainId.toString(16)}`;
     try {
@@ -118,7 +141,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
     setConnecting(true);
     try {
-      const ok = await attach(source, await source.request({ method: "eth_requestAccounts" }));
+      const ok = await attach(source, await askForAccounts(source));
       if (!ok) return false;
       if (nextRole) setRole(nextRole);
       // Declining the network switch still leaves a usable, read-only session.
@@ -139,6 +162,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setError(null);
     await requestNetwork(provider).catch((e) => setError(errorMessage(e)));
   }, [provider, requestNetwork]);
+
+  const switchAccount = useCallback(async () => {
+    if (!provider) return;
+    setError(null);
+    try {
+      await attach(provider, await askForAccounts(provider));
+    } catch (e) {
+      setError(errorMessage(e));
+    }
+  }, [provider, attach]);
 
   // Restore silently: eth_accounts never opens a wallet prompt.
   useEffect(() => {
@@ -186,16 +219,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     const browser = new BrowserProvider(provider, "any");
     const { chainId: current } = await browser.getNetwork();
     if (Number(current) !== network.chainId) throw new Error(`Switch your wallet to ${network.name} first.`);
-    return browser.getSigner(address);
+    const signer = await browser.getSigner(address);
+    // Wallets can offer a limit at the current base fee, which the network rejects as soon as
+    // the fee rises. Suggest about twice the base fee; only the actual fee is charged.
+    const sendTransaction = signer.sendTransaction.bind(signer);
+    signer.sendTransaction = async (tx) => {
+      const { maxFeePerGas, maxPriorityFeePerGas } = await readProvider.getFeeData();
+      return sendTransaction(maxFeePerGas === null ? tx : { maxFeePerGas, maxPriorityFeePerGas, ...tx });
+    };
+    return signer;
   }, [provider, address]);
 
   const value = useMemo<WalletState>(() => ({
     address, chainId, balance, role, connecting, restoring, error,
     hasWallet: !!findProvider(),
     wrongNetwork: address !== null && chainId !== network.chainId,
-    connect, disconnect, switchNetwork, setRole, refreshBalance, getSigner,
+    connect, disconnect: signOut, switchAccount, switchNetwork, setRole, refreshBalance, getSigner,
     clearError: () => setError(null),
-  }), [address, chainId, balance, role, connecting, restoring, error, connect, disconnect, switchNetwork, setRole, refreshBalance, getSigner]);
+  }), [address, chainId, balance, role, connecting, restoring, error, connect, signOut, switchAccount, switchNetwork, setRole, refreshBalance, getSigner]);
 
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }

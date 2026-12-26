@@ -3,6 +3,8 @@ pragma solidity 0.8.28;
 
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {IArbitrator, IArbitrable, IEvidence} from "./interfaces/IArbitration.sol";
+import {IArbSys, IDisputeRequest, IDisputeTemplateRegistry, IEvidenceModule} from "./interfaces/IKlerosV2.sol";
+import {JurorEvidence} from "./JurorEvidence.sol";
 
 /// @title InterlynkEscrow
 /// @notice Milestone escrow in the chain's native token between two parties, each of
@@ -11,7 +13,7 @@ import {IArbitrator, IArbitrable, IEvidence} from "./interfaces/IArbitration.sol
 ///      payer approval, recipient claim after an unanswered review window, payer refund after
 ///      a missed delivery deadline, or a ruling from the arbitrator fixed at deployment.
 ///      Every settlement credits an internal balance; recipients pull it with `withdraw`.
-contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
+contract InterlynkEscrow is IArbitrable, IEvidence, IDisputeRequest, ReentrancyGuard {
     // ---------------------------------------------------------------- types
 
     enum ParticipantType {
@@ -82,6 +84,7 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
         uint32 revisionWindow;
         uint64 createdBlock; // lets clients fetch the metadata event with a one-block query
         bytes32 termsHash;
+        bytes32 metadataHash; // proves the terms shown to jurors are the accepted ones
         uint256 totalAmount;
         uint256 fundedAmount;
         uint256 paidAmount; // credited to the recipient
@@ -97,6 +100,14 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
         MilestoneState state;
         uint256 disputeID; // meaningful only once a dispute was raised
         bytes32 deliverableHash;
+        string deliverableUri; // latest submission, forwarded to jurors
+    }
+
+    /// @notice Kleros V2 contracts. Leave both addresses zero for any other arbitrator.
+    struct KlerosV2 {
+        IDisputeTemplateRegistry templateRegistry;
+        IEvidenceModule evidenceModule;
+        string template;
     }
 
     struct DisputeRef {
@@ -125,6 +136,10 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
 
     IArbitrator public immutable arbitrator;
     bytes public arbitratorExtraData; // written once, in the constructor
+    /// @notice Kleros V2 evidence contract, or zero when the arbitrator is not Kleros V2.
+    IEvidenceModule public immutable evidenceModule;
+    /// @notice Question registered with Kleros V2 for every dispute. Unused when `evidenceModule` is zero.
+    uint256 public immutable disputeTemplateId;
 
     uint256 public agreementCount;
     /// @notice Sum of all milestone amounts funded and not yet settled.
@@ -207,6 +222,7 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
     error NotArbitrator();
     error InvalidParties();
     error InvalidArbitrator();
+    error InvalidKlerosConfig();
     error InvalidMilestoneCount();
     error InvalidAmount();
     error InvalidDeadline();
@@ -216,6 +232,7 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
     error InvalidReference();
     error InvalidRuling();
     error TermsMismatch();
+    error MetadataMismatch();
     error AlreadyAccepted();
     error WrongAgreementStatus(AgreementStatus current);
     error WrongMilestoneState(MilestoneState current);
@@ -233,12 +250,24 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
 
     /// @param _arbitrator ERC-792 arbitrator. Cannot be changed later.
     /// @param _extraData Court configuration passed through to the arbitrator.
-    /// @param _metaEvidenceURI ERC-1497 meta-evidence describing the ruling options.
-    constructor(IArbitrator _arbitrator, bytes memory _extraData, string memory _metaEvidenceURI) {
+    /// @param _metaEvidenceURI ERC-1497 meta-evidence describing the ruling options (Kleros V1).
+    /// @param _kleros Kleros V2 contracts and the dispute template. Cannot be changed later.
+    constructor(
+        IArbitrator _arbitrator,
+        bytes memory _extraData,
+        string memory _metaEvidenceURI,
+        KlerosV2 memory _kleros
+    ) {
         if (address(_arbitrator).code.length == 0) revert InvalidArbitrator();
         arbitrator = _arbitrator;
         arbitratorExtraData = _extraData;
         emit MetaEvidence(0, _metaEvidenceURI);
+
+        bool hasRegistry = address(_kleros.templateRegistry).code.length > 0;
+        if (hasRegistry != (address(_kleros.evidenceModule).code.length > 0)) revert InvalidKlerosConfig();
+        if (hasRegistry == (bytes(_kleros.template).length == 0)) revert InvalidKlerosConfig();
+        evidenceModule = _kleros.evidenceModule;
+        if (hasRegistry) disputeTemplateId = _kleros.templateRegistry.setDisputeTemplate("", _kleros.template, "");
     }
 
     // ------------------------------------------------- agreement lifecycle
@@ -288,8 +317,9 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
         a.milestoneCount = uint8(count);
         a.refusalRecipientBps = input.refusalRecipientBps;
         a.revisionWindow = input.revisionWindow;
-        a.createdBlock = uint64(block.number);
+        a.createdBlock = uint64(_blockNumber());
         a.termsHash = termsHash;
+        a.metadataHash = keccak256(bytes(input.metadata));
         a.totalAmount = total;
 
         _agreementsOf[input.payer].push(agreementId);
@@ -366,6 +396,7 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
         m.state = MilestoneState.Submitted;
         m.reviewDeadline = uint64(block.timestamp) + m.reviewPeriod;
         m.deliverableHash = contentHash;
+        m.deliverableUri = uri;
         emit WorkSubmitted(agreementId, index, msg.sender, uri, contentHash, note, m.reviewDeadline);
     }
 
@@ -427,12 +458,14 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
     ///         which is not reimbursed; any excess is credited back to the caller.
     /// @dev The payer cannot dispute submitted work once the review window has closed,
     ///      otherwise `claimAfterReviewDeadline` could always be front-run.
-    function raiseDispute(uint256 agreementId, uint256 index, DisputeReason reason, string calldata statement)
-        external
-        payable
-        nonReentrant
-        returns (uint256 disputeID)
-    {
+    /// @param metadata The agreement's exact metadata. Jurors see it, so any other text is rejected.
+    function raiseDispute(
+        uint256 agreementId,
+        uint256 index,
+        DisputeReason reason,
+        string calldata statement,
+        string calldata metadata
+    ) external payable nonReentrant returns (uint256 disputeID) {
         (Agreement storage a, Milestone storage m) = _load(agreementId, index);
         if (msg.sender != a.payer && msg.sender != a.recipient) revert NotParty();
         if (
@@ -443,6 +476,7 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
             revert DeadlinePassed();
         }
         _checkReference(statement);
+        if (keccak256(bytes(metadata)) != a.metadataHash) revert MetadataMismatch();
 
         uint256 cost = arbitrationCost();
         if (msg.value < cost) revert ArbitrationFeeTooLow(cost, msg.value);
@@ -458,16 +492,27 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
 
         emit DisputeRaised(agreementId, index, msg.sender, disputeID, reason, statement);
         emit Dispute(arbitrator, disputeID, 0, evidenceGroupID(agreementId, index));
+        if (address(evidenceModule) != address(0)) {
+            _briefJurors(agreementId, index, disputeID, reason, statement, metadata);
+        }
     }
 
     /// @notice Attach an evidence reference to an open dispute.
-    function submitEvidence(uint256 agreementId, uint256 index, string calldata uri, bytes32 contentHash) external {
+    function submitEvidence(uint256 agreementId, uint256 index, string calldata uri, bytes32 contentHash)
+        external
+        nonReentrant
+    {
         (Agreement storage a, Milestone storage m) = _load(agreementId, index);
         if (msg.sender != a.payer && msg.sender != a.recipient) revert NotParty();
         if (m.state != MilestoneState.Disputed) revert WrongMilestoneState(m.state);
         _checkReference(uri);
         emit EvidenceSubmitted(agreementId, index, msg.sender, uri, contentHash);
         emit Evidence(arbitrator, evidenceGroupID(agreementId, index), msg.sender, uri);
+        if (address(evidenceModule) != address(0)) {
+            evidenceModule.submitEvidence(
+                m.disputeID, JurorEvidence.link(msg.sender, msg.sender == a.payer, uri, contentHash)
+            );
+        }
     }
 
     /// @notice Arbitrator callback; the only way out of the Disputed state.
@@ -589,6 +634,62 @@ contract InterlynkEscrow is IArbitrable, IEvidence, ReentrancyGuard {
             a.status = AgreementStatus.Completed;
             emit AgreementCompleted(agreementId);
         }
+    }
+
+    /// @dev Kleros V2 only. Sends the verified terms, the work and the statement with the dispute,
+    ///      because the evidence period can be as short as 15 minutes. A failure reverts the
+    ///      dispute: skipping it silently would let a caller limit gas to hide the terms.
+    function _briefJurors(
+        uint256 agreementId,
+        uint256 index,
+        uint256 disputeID,
+        DisputeReason reason,
+        string calldata statement,
+        string calldata metadata
+    ) private {
+        Agreement storage a = _agreements[agreementId];
+        Milestone storage m = _milestones[agreementId][index];
+        emit DisputeRequest(arbitrator, disputeID, evidenceGroupID(agreementId, index), disputeTemplateId, "");
+        emit DisputeRequest(arbitrator, disputeID, disputeTemplateId);
+        evidenceModule.submitEvidence(
+            disputeID, JurorEvidence.terms(a.payer, a.recipient, a.refusalRecipientBps, metadata)
+        );
+        evidenceModule.submitEvidence(
+            disputeID,
+            JurorEvidence.statement(
+                JurorEvidence.Statement({
+                    party: msg.sender,
+                    byPayer: msg.sender == a.payer,
+                    agreementId: agreementId,
+                    milestoneNumber: index + 1,
+                    reason: _reasonText(reason),
+                    amount: m.amount,
+                    deliveryDeadline: m.deliveryDeadline,
+                    reviewDeadline: m.reviewDeadline,
+                    revisionCount: m.revisionCount,
+                    deliverableUri: m.deliverableUri,
+                    deliverableHash: m.deliverableHash,
+                    statement: statement
+                })
+            )
+        );
+    }
+
+    /// @dev Mirrors DISPUTE_REASONS in sdk/types.ts.
+    function _reasonText(DisputeReason reason) private pure returns (string memory) {
+        if (reason == DisputeReason.LateDelivery) return "Late delivery";
+        if (reason == DisputeReason.LatePaymentOrApproval) return "Late payment or approval";
+        if (reason == DisputeReason.IncompleteWork) return "Incomplete work";
+        if (reason == DisputeReason.UnsatisfactoryWork) return "Unsatisfactory work";
+        if (reason == DisputeReason.AcceptanceCriteriaNotMet) return "Failure to meet acceptance criteria";
+        if (reason == DisputeReason.AgreementViolation) return "Agreement violation";
+        return "Other";
+    }
+
+    /// @dev On Arbitrum `block.number` is the Ethereum block, which clients cannot use to find logs.
+    function _blockNumber() private view returns (uint256) {
+        address arbSys = address(100);
+        return arbSys.code.length > 0 ? IArbSys(arbSys).arbBlockNumber() : block.number;
     }
 
     function _credit(address account, uint256 amount) private {

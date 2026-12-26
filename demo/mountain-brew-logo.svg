@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" role="img" aria-labelledby="title">
+  <title id="title">Mountain Brew</title>
+  <rect width="800" height="800" fill="#F5EBD7"/>
+  <g id="mountain">
+    <path d="M130 500 L330 210 L425 348 L490 260 L670 500 Z" fill="#1F3D2B"/>
+    <path d="M330 210 L388 294 L358 322 L332 294 L304 324 L273 293 Z" fill="#F5EBD7" stroke="#1F3D2B" stroke-width="8" stroke-linejoin="round"/>
+  </g>
+  <text id="brand" x="400" y="610" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="82" font-weight="700" fill="#1F3D2B">Mountain Brew</text>
+</svg>

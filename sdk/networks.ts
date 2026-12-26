@@ -8,6 +8,16 @@ export interface Network {
   currency: { name: string; symbol: string; decimals: number };
   /** False means the app must refuse to send any transaction on this network. */
   transactionsEnabled: boolean;
+  /** Set where an escrow can use a real Kleros court. */
+  kleros?: KlerosCourt;
+}
+
+export interface KlerosCourt {
+  /** KlerosCore. An escrow uses Kleros only if this is its arbitrator. */
+  core: string;
+  courtName: string;
+  /** Page of a case in the Kleros court app. */
+  caseUrl(disputeID: bigint): string;
 }
 
 export interface Deployment {
@@ -18,7 +28,23 @@ export interface Deployment {
 
 const xDAI = { name: "xDAI", symbol: "xDAI", decimals: 18 };
 
+/** Default network for the app, the SDK examples and the agent command line. */
+export const DEFAULT_CHAIN_ID = 421614;
+
 export const NETWORKS: Record<number, Network> = {
+  421614: {
+    chainId: 421614,
+    name: "Arbitrum Sepolia",
+    rpcUrl: "https://sepolia-rollup.arbitrum.io/rpc",
+    explorerUrl: "https://sepolia.arbiscan.io",
+    currency: { name: "Test Ether", symbol: "ETH", decimals: 18 },
+    transactionsEnabled: true,
+    kleros: {
+      core: "0xE8442307d36e9bf6aB27F1A009F95CE8E11C3479",
+      courtName: "Agentic Commerce Court",
+      caseUrl: (id) => `https://v2-testnet.kleros.builders/#/cases/${id}/overview`,
+    },
+  },
   10200: {
     chainId: 10200,
     name: "Gnosis Chiado",

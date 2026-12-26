@@ -2,7 +2,7 @@ import { Activity, Code2, FilePlus2, Files, Gavel, LayoutDashboard, LogOut, Menu
 import { useEffect, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { network } from "../lib/config";
-import { shortAddress, xdai } from "../lib/format";
+import { shortAddress, money } from "../lib/format";
 import { useWallet } from "../lib/wallet";
 import { SystemNotices } from "./notices";
 import { Loading, Logo, Tabs, cx } from "./ui";
@@ -19,7 +19,7 @@ const NAV = [
 ];
 
 export function AppShell() {
-  const { address, balance, role, setRole, disconnect, wrongNetwork, restoring } = useWallet();
+  const { address, balance, role, setRole, disconnect, switchAccount, wrongNetwork, restoring } = useWallet();
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -67,9 +67,10 @@ export function AppShell() {
                 {wrongNetwork ? "Wrong network" : network.name}
               </span>
               <span className="tabular-nums" title={`Balance on ${network.name}`}>
-                {balance === null ? <span className="text-muted">Balance unavailable</span> : `${xdai(balance)} xDAI`}
+                {balance === null ? <span className="text-muted">Balance unavailable</span> : `${money(balance)}`}
               </span>
-              <span className="hidden font-mono text-[0.8125rem] text-muted sm:inline" title={address}>{shortAddress(address)}</span>
+              <button type="button" onClick={switchAccount} aria-label={`Switch account. Connected: ${address}`} title={`${address}\nClick to switch account`}
+                className="rounded-md px-2 py-1 font-mono text-[0.8125rem] text-muted hover:bg-raised hover:text-text">{shortAddress(address)}</button>
               <button type="button" onClick={disconnect} aria-label="Disconnect wallet" title="Disconnect wallet" className="rounded-md p-2 text-muted hover:bg-raised hover:text-text">
                 <LogOut className="size-4" />
               </button>

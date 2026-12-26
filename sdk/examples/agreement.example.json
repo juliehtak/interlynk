@@ -23,5 +23,5 @@
       }
     ]
   },
-  "milestones": [{ "amountXdai": "0.001", "deliveryInDays": 7, "reviewDays": 3 }]
+  "milestones": [{ "amount": "0.001", "deliveryInDays": 7, "reviewDays": 3 }]
 }

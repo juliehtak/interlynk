@@ -11,30 +11,30 @@ const disputedFx = () => f.disputed();
 describe("Disputes and arbitration", () => {
   it("lets either party dispute a funded, submitted or revision-requested milestone", async () => {
     const a = await loadFixture(submittedFx);
-    await expect(a.escrow.connect(a.recipient).raiseDispute(1, 0, 1, "No approval", { value: FEE }))
+    await expect(a.escrow.connect(a.recipient).raiseDispute(1, 0, 1, "No approval", f.METADATA, { value: FEE }))
       .to.emit(a.escrow, "DisputeRaised").withArgs(1, 0, a.recipient.address, 0, 1, "No approval")
       .and.to.emit(a.escrow, "Dispute").withArgs(a.arbitrator.target, 0, 0, await a.escrow.evidenceGroupID(1, 0));
-    await a.escrow.connect(a.payer).raiseDispute(1, 1, 0, "Late", { value: FEE });
+    await a.escrow.connect(a.payer).raiseDispute(1, 1, 0, "Late", f.METADATA, { value: FEE });
     expect((await a.escrow.getMilestone(1, 1)).disputeID).to.equal(1n);
     const b = await loadFixture(submittedFx);
     await b.escrow.connect(b.payer).requestRevision(1, 0, "x");
-    await b.escrow.connect(b.recipient).raiseDispute(1, 0, 6, "Unfair", { value: FEE });
+    await b.escrow.connect(b.recipient).raiseDispute(1, 0, 6, "Unfair", f.METADATA, { value: FEE });
   });
 
   it("rejects strangers, low fees, empty statements and unfunded milestones", async () => {
     const { escrow, payer, stranger } = await loadFixture(submittedFx);
-    await expect(escrow.connect(stranger).raiseDispute(1, 0, 0, "x", { value: FEE })).to.be.revertedWithCustomError(escrow, "NotParty");
-    await expect(escrow.connect(payer).raiseDispute(1, 0, 0, "x", { value: FEE - 1n })).to.be.revertedWithCustomError(escrow, "ArbitrationFeeTooLow");
-    await expect(escrow.connect(payer).raiseDispute(1, 0, 0, "", { value: FEE })).to.be.revertedWithCustomError(escrow, "InvalidReference");
+    await expect(escrow.connect(stranger).raiseDispute(1, 0, 0, "x", f.METADATA, { value: FEE })).to.be.revertedWithCustomError(escrow, "NotParty");
+    await expect(escrow.connect(payer).raiseDispute(1, 0, 0, "x", f.METADATA, { value: FEE - 1n })).to.be.revertedWithCustomError(escrow, "ArbitrationFeeTooLow");
+    await expect(escrow.connect(payer).raiseDispute(1, 0, 0, "", f.METADATA, { value: FEE })).to.be.revertedWithCustomError(escrow, "InvalidReference");
     await escrow.connect(payer).approveMilestone(1, 0);
-    await expect(escrow.connect(payer).raiseDispute(1, 0, 0, "x", { value: FEE })).to.be.revertedWithCustomError(escrow, "WrongMilestoneState");
+    await expect(escrow.connect(payer).raiseDispute(1, 0, 0, "x", f.METADATA, { value: FEE })).to.be.revertedWithCustomError(escrow, "WrongMilestoneState");
     const p = await f.accepted();
-    await expect(p.escrow.connect(p.payer).raiseDispute(1, 0, 0, "x", { value: FEE })).to.be.revertedWithCustomError(p.escrow, "WrongMilestoneState");
+    await expect(p.escrow.connect(p.payer).raiseDispute(1, 0, 0, "x", f.METADATA, { value: FEE })).to.be.revertedWithCustomError(p.escrow, "WrongMilestoneState");
   });
 
   it("credits any excess arbitration fee back", async () => {
     const { escrow, payer } = await loadFixture(submittedFx);
-    await escrow.connect(payer).raiseDispute(1, 0, 0, "x", { value: FEE + 5n });
+    await escrow.connect(payer).raiseDispute(1, 0, 0, "x", f.METADATA, { value: FEE + 5n });
     expect(await escrow.withdrawable(payer.address)).to.equal(5n);
     await f.expectSolvent(escrow);
   });
@@ -42,8 +42,8 @@ describe("Disputes and arbitration", () => {
   it("stops the payer disputing once the review window closed, but not the recipient", async () => {
     const { escrow, payer, recipient } = await loadFixture(submittedFx);
     await time.increase(4 * DAY);
-    await expect(escrow.connect(payer).raiseDispute(1, 0, 3, "x", { value: FEE })).to.be.revertedWithCustomError(escrow, "DeadlinePassed");
-    await escrow.connect(recipient).raiseDispute(1, 0, 1, "x", { value: FEE });
+    await expect(escrow.connect(payer).raiseDispute(1, 0, 3, "x", f.METADATA, { value: FEE })).to.be.revertedWithCustomError(escrow, "DeadlinePassed");
+    await escrow.connect(recipient).raiseDispute(1, 0, 1, "x", f.METADATA, { value: FEE });
   });
 
   it("freezes disputed funds against every normal action, at any time", async () => {
@@ -56,7 +56,7 @@ describe("Disputes and arbitration", () => {
       escrow.connect(payer).refundExpiredMilestone(1, 0),
       escrow.connect(recipient).claimAfterReviewDeadline(1, 0),
       f.submit(ctx),
-      escrow.connect(payer).raiseDispute(1, 0, 0, "x", { value: FEE }),
+      escrow.connect(payer).raiseDispute(1, 0, 0, "x", f.METADATA, { value: FEE }),
     ];
     for (const attempt of attempts) {
       await expect(attempt).to.be.revertedWithCustomError(escrow, "WrongMilestoneState").withArgs(State.Disputed);
@@ -133,14 +133,14 @@ describe("Disputes and arbitration", () => {
     const ctx = await f.deploy();
     const { payer, recipient } = ctx;
     const hostile = await ethers.deployContract("HostileArbitrator");
-    const escrow = await ethers.deployContract("InterlynkEscrow", [hostile.target, "0x", ""]);
+    const escrow = await ethers.deployContract("InterlynkEscrow", [hostile.target, "0x", "", f.NO_KLEROS]);
     await escrow.connect(payer).createAgreement(await f.terms(ctx));
     await escrow.connect(recipient).acceptAgreement(1, (await escrow.getAgreement(1)).termsHash);
     await escrow.connect(payer).fundAgreement(1, { value: xdai("3") });
     await hostile.setRuleDuringCreation(true);
-    await expect(escrow.connect(payer).raiseDispute(1, 0, 0, "x")).to.be.reverted;
+    await expect(escrow.connect(payer).raiseDispute(1, 0, 0, "x", f.METADATA)).to.be.reverted;
     await hostile.setRuleDuringCreation(false);
-    await escrow.connect(payer).raiseDispute(1, 0, 0, "x");
+    await escrow.connect(payer).raiseDispute(1, 0, 0, "x", f.METADATA);
     await expect(hostile.forceRule(escrow.target, 77, 2)).to.be.revertedWithCustomError(escrow, "UnknownDispute");
     await expect(hostile.forceRule(escrow.target, 0, 3)).to.be.revertedWithCustomError(escrow, "InvalidRuling");
     await hostile.forceRule(escrow.target, 0, 2);

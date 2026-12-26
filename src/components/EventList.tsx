@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { DISPUTE_REASONS, RULING_LABELS, type HistoryEvent } from "../../sdk";
-import { dateTime, shortAddress, xdai } from "../lib/format";
+import { dateTime, shortAddress, money } from "../lib/format";
 import { TxLink } from "./ui";
 
 const LABELS: Record<string, string> = {
@@ -25,7 +25,7 @@ function detail(e: HistoryEvent): string {
   const a = e.args;
   const parts: string[] = [];
   if (e.milestoneIndex !== null) parts.push(`Milestone ${e.milestoneIndex + 1}`);
-  if (typeof a.amount === "bigint") parts.push(`${xdai(a.amount)} xDAI`);
+  if (typeof a.amount === "bigint") parts.push(`${money(a.amount)}`);
   if (e.name === "DisputeRaised") parts.push(DISPUTE_REASONS[Number(a.reason)] ?? "Other");
   if (e.name === "DisputeResolved") parts.push(RULING_LABELS[Number(a.ruling)] ?? "Unknown ruling");
   const actor = a.creator ?? a.party ?? a.account ?? a.recipient ?? a.payer;
