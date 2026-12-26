@@ -11,7 +11,8 @@ import { useWallet } from "./wallet";
 export interface TxNotice {
   id: number;
   label: string;
-  status: "signing" | "pending" | "confirmed" | "failed";
+  /** "unconfirmed" means it was sent, but its result could not be read. */
+  status: "signing" | "pending" | "confirmed" | "failed" | "unconfirmed";
   hash?: string;
   error?: string;
 }
@@ -108,12 +109,17 @@ export function ChainProvider({ children }: { children: ReactNode }) {
       } catch (e) {
         // "Speed up" in MetaMask replaces the transaction but keeps its effect.
         if (isError(e, "TRANSACTION_REPLACED") && !e.cancelled) receipt = e.receipt;
-        else throw e;
+        else if (isError(e, "CALL_EXCEPTION") || isError(e, "TRANSACTION_REPLACED")) throw e;
+        else {
+          update({ status: "unconfirmed" });
+          return null;
+        }
       }
       if (!receipt || receipt.status !== 1) throw new Error("The transaction failed on-chain.");
       update({ hash: receipt.hash });
       // The read RPC may trail the wallet's RPC, so wait until it has the block too.
-      await readProvider.waitForTransaction(receipt.hash, 1, 60_000);
+      // The receipt already proves success, so a failed read here must not look like a failed transaction.
+      await readProvider.waitForTransaction(receipt.hash, 1, 60_000).catch(() => null);
       update({ status: "confirmed" });
       setVersion((v) => v + 1);
       void refreshBalance();
@@ -186,8 +192,11 @@ function useQuery<T>(key: string | null, fetcher: () => Promise<T>): Query<T> {
 
 const chainNow = async () => {
   const block = await readProvider.getBlock("latest");
-  // Deadlines are enforced against block time; local clocks can be wrong.
-  return Math.max(block?.timestamp ?? 0, Math.floor(Date.now() / 1000));
+  const local = Math.floor(Date.now() / 1000);
+  if (!block) return local;
+  // Deadlines are enforced against block time, and this device's clock can be wrong.
+  // A local chain only makes blocks for transactions, so its last block can be old.
+  return network.chainId === 31337 ? Math.max(block.timestamp, local) : block.timestamp;
 };
 
 export function useAgreements() {
@@ -216,7 +225,10 @@ export function useAgreement(id: string | undefined) {
 
 export function useKlerosCase(disputeID: bigint) {
   const { arbitration } = useChain();
-  return useQuery(reader && arbitration?.kleros ? `kleros:${disputeID}` : null, () => reader!.getKlerosCase(disputeID));
+  return useQuery(reader && arbitration?.kleros ? `kleros:${disputeID}` : null, async () => {
+    const [kleros, now] = await Promise.all([reader!.getKlerosCase(disputeID), chainNow()]);
+    return { ...kleros, now };
+  });
 }
 
 export function useActivity() {

@@ -56,7 +56,9 @@ export function OverviewPage() {
       )}
       {data && mine.length > 0 && todo.length === 0 && (
         <EmptyState icon={Files} title="Nothing needs your attention" action={<Link to="/app/agreements" className={buttonClass("secondary")}>View agreements</Link>}>
-          Your agreements are waiting on the other party, or already settled.
+          {disputes > 0
+            ? `${disputes === 1 ? "A dispute is" : `${disputes} disputes are`} waiting for a ruling. Anything else is waiting on the other party or already settled.`
+            : "Your agreements are waiting on the other party, or already settled."}
         </EmptyState>
       )}
       {(!deployment || (data && mine.length === 0)) && (

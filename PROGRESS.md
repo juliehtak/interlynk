@@ -1,6 +1,6 @@
 # Progress
 
-Last updated: 26 December 2026
+Last updated: 27 December 2026
 
 **Current phase:** 4. The target network is now Arbitrum Sepolia, so disputes can use Kleros's real testnet court. The escrow was deployed there on 26 December 2026 with the user's authorization. Do not deploy again, to any network, without new explicit authorization.
 
@@ -38,6 +38,7 @@ Last updated: 26 December 2026
 - Browser, injected test wallet: choosing an account at sign-in, switching, rejecting the switch, disconnecting, the public test account warning, and restoring or deleting a draft.
 - MetaMask rejected the first real `createAgreement` because its fee limit was just below the base fee. The app now suggests about twice the base fee. Agreement #1 was then created on Arbitrum Sepolia with MetaMask.
 - Simulated connection outage: the app shows the problem, retries, and enables its actions again without a reload.
+- Simulated connection loss after sending: a confirmed transaction still shows as confirmed, and an unreadable result shows as sent but unconfirmed. Deadlines follow block time when the device clock is a day fast.
 - macOS (Apple Silicon, Node 24.24.0): compile, tests, build, `npm run e2e:local`, and agent command line create and read pass.
 - Transfer check: `npm ci`, compile, tests and build pass on Windows from a copy holding only the files Git tracks.
 
@@ -53,7 +54,7 @@ Last updated: 26 December 2026
 
 ## Known errors
 
-**Open: evidence is hidden on Kleros's case page.** `_briefJurors` emits `evidenceGroupID(agreementId, index)` as the external dispute ID, but sends evidence under the Kleros dispute ID. Kleros's page looks evidence up by the external ID. Both must match, and a fix needs a new deployment, which needs the user's authorization.
+**Open: evidence is hidden on Kleros's case page.** `_briefJurors` emits `evidenceGroupID(agreementId, index)` as the external dispute ID, but sends evidence under the Kleros dispute ID. Kleros's page looks evidence up by the external ID. Both must match, and a fix needs a new deployment, which needs the user's authorization. Until then the evidence form warns about it and links to the case page.
 
 In development, editing `src/lib/chain.tsx` or `src/lib/wallet.tsx` can log a "must be used inside ChainProvider" error until the page reloads. Production builds are not affected.
 

@@ -1,4 +1,4 @@
-import { CheckCircle2, Loader2, X, XCircle } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Loader2, X, XCircle } from "lucide-react";
 import { deployment, isUnsafeAccount, network } from "../lib/config";
 import { useChain } from "../lib/chain";
 import { useWallet } from "../lib/wallet";
@@ -12,15 +12,16 @@ export function TransactionNotices() {
         <div key={n.id} className="pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg border border-line-strong/60 bg-raised p-4 shadow-xl shadow-black/40">
           {n.status === "confirmed" ? <CheckCircle2 className="size-5 shrink-0 text-accent" aria-hidden />
             : n.status === "failed" ? <XCircle className="size-5 shrink-0 text-danger" aria-hidden />
+            : n.status === "unconfirmed" ? <AlertTriangle className="size-5 shrink-0 text-warn" aria-hidden />
             : <Loader2 className="size-5 shrink-0 animate-spin text-teal" aria-hidden />}
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-medium">{n.label}</p>
             <p className="mt-0.5 text-muted">
-              {{ signing: "Confirm in your wallet", pending: "Waiting for on-chain confirmation", confirmed: "Confirmed on-chain", failed: n.error }[n.status]}
+              {{ signing: "Confirm in your wallet", pending: "Waiting for on-chain confirmation", confirmed: "Confirmed on-chain", failed: n.error, unconfirmed: "Sent, but its result could not be read. Check it in your wallet before trying again, so you do not repeat it." }[n.status]}
             </p>
             {n.hash && <TxLink hash={n.hash} />}
           </div>
-          {(n.status === "confirmed" || n.status === "failed") && (
+          {n.status !== "signing" && n.status !== "pending" && (
             <button type="button" onClick={() => dismiss(n.id)} aria-label="Dismiss" className="-m-1 rounded p-1 text-muted hover:text-text">
               <X className="size-4" />
             </button>

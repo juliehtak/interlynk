@@ -148,7 +148,7 @@ const FEATURES = [
   { icon: LockKeyhole, title: "Secure smart contract escrow", text: "Funds sit in a contract with no owner and no admin key. Only the agreed rules can release them." },
   { icon: Layers, title: "Milestone-based payments", text: "Split work into up to 20 milestones, each with its own amount, deadline and review period." },
   { icon: FileCheck2, title: "Conditional digital work agreements", text: "Both parties accept the same hashed terms. Nobody can edit them afterwards." },
-  { icon: Gavel, title: "Decentralized dispute resolution", text: "Built on the ERC-792 arbitration standard used by Kleros. This testnet version uses a test arbitrator." },
+  { icon: Gavel, title: "Decentralized dispute resolution", text: `Built on the ERC-792 arbitration standard used by Kleros. ${network.kleros ? "Disputes in this version go to Kleros’s testnet court." : "This testnet version uses a test arbitrator."}` },
   { icon: Bot, title: "Human and AI agent compatibility", text: "Agents use the same contract as people, through a public ABI and a TypeScript SDK." },
 ];
 const STEPS = [

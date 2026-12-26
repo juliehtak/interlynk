@@ -11,7 +11,6 @@ export function KlerosCase({ disputeID }: { disputeID: bigint }) {
   const court = arbitration?.kleros;
   if (!court) return null;
 
-  const now = Date.now() / 1000;
   const ruling = data?.ruling == null ? null : RULING_LABELS[data.ruling] ?? "Unknown";
   return (
     <section aria-label={`Kleros case ${disputeID}`} className="rounded-md border border-line-strong/50 bg-ink/50 p-4 text-sm">
@@ -41,7 +40,7 @@ export function KlerosCase({ disputeID }: { disputeID: bigint }) {
           <p className="mt-4">
             {data.ruled ? <>Final ruling: <strong>{ruling}</strong>. The escrow has settled this milestone.</>
               : data.period === 4 ? "Voting and appeals are over. Waiting for Kleros to deliver the ruling to the escrow."
-              : data.periodEnds! > now ? `This stage ends after ${dateTime(data.periodEnds!)}.`
+              : data.periodEnds! > data.now ? `This stage ends after ${dateTime(data.periodEnds!)}.`
               : "This stage's time is up. Waiting for Kleros to move the case forward."}
           </p>
           {!data.ruled && ruling && <p className="mt-1 text-muted">Current result: {ruling}. It can still change on appeal.</p>}

@@ -8,7 +8,7 @@ import { useChain } from "../lib/chain";
 import { dateTime, isReference, relative, shortAddress, shortHash, money } from "../lib/format";
 import { KlerosCase } from "./KlerosCase";
 import { ArbitrationNotice } from "./notices";
-import { Button, Field, MilestoneBadge, Notice, ReferenceLink, TxLink } from "./ui";
+import { Button, buttonClass, Field, MilestoneBadge, Notice, ReferenceLink, TxLink } from "./ui";
 
 type Form = "submit" | "revision" | "dispute" | "evidence" | null;
 const MAX_FILE = 50 * 1024 * 1024;
@@ -166,6 +166,12 @@ export function MilestoneItem({ agreement, milestone: m, party, now, history }: 
 
       {form && (
         <form onSubmit={onSubmit} noValidate className="mt-4 space-y-4 rounded-md border border-line-strong/50 bg-ink/50 p-4">
+          {form === "evidence" && arbitration?.kleros && m.disputeID !== null && (
+            <Notice tone="warn" title="Kleros’s case page does not show evidence sent from here"
+              action={<a className={buttonClass("secondary")} href={arbitration.kleros.caseUrl(m.disputeID)} target="_blank" rel="noreferrer">Open the case</a>}>
+              It is recorded on-chain, but jurors may miss it. The same applies to the terms and statement sent with the dispute. Add them on the Kleros case page too, before the evidence stage ends.
+            </Notice>
+          )}
           {needsUri && (
             <>
               <Field label={form === "submit" ? "Link to the work" : "Link to the evidence"} error={tried ? uriError : null} hint="Stored publicly on-chain. Do not link to anything confidential.">
